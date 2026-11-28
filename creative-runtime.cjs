@@ -13,7 +13,7 @@ async function createCreativeRuntime(studio){
  await fs.mkdir(tools,{recursive:true});
  studio.update({message:'Preparing a private Python runtime. No system Python installation is required.'});
  await downloadFile('https://github.com/astral-sh/uv/releases/download/'+version+'/'+distribution.name,archive,distribution,studio.abort?.signal);
- if(process.platform==='win32')await studio.run('powershell.exe',['-NoProfile','-NonInteractive','-Command','Expand-Archive -LiteralPath $env:PBX_ARCHIVE -DestinationPath $env:PBX_STAGING -Force'],null,{PBX_ARCHIVE:archive,PBX_STAGING:tools});
+ if(process.platform==='win32')await studio.run('powershell.exe',['-NoProfile','-NonInteractive','-Command','$ErrorActionPreference = "Stop"; Expand-Archive -LiteralPath $env:PBX_ARCHIVE -DestinationPath $env:PBX_STAGING -Force'],null,{PBX_ARCHIVE:archive,PBX_STAGING:tools});
  else await studio.run('/usr/bin/tar',['-xzf',archive,'-C',tools]);
  const uv=path.join(tools,process.platform==='win32'?'uv.exe':'uv-aarch64-apple-darwin/uv');
  if(process.platform!=='win32')await fs.chmod(uv,0o700);

@@ -50,6 +50,7 @@ jobs:
   build:
     needs: [version, security]
     strategy:
+      fail-fast: false
       matrix:
         include:
           - runner: ${{ inputs.mac_runner || 'macos-26' }}

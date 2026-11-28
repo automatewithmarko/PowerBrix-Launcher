@@ -30,12 +30,12 @@ class CreativeStudio{
  update(data){this.job={...this.job,...data};this.notify(this.job);}
  async run(exe,args,input,extraEnv={}){
   return new Promise((resolve,reject)=>{
-   const child=spawn(exe,args,{windowsHide:true,detached:process.platform!=='win32',env:{...process.env,...extraEnv,HF_HUB_DISABLE_TELEMETRY:'1',DO_NOT_TRACK:'1',PYTORCH_ENABLE_MPS_FALLBACK:'1'},stdio:['pipe','pipe','pipe']});this.child=child;
+   const child=spawn(exe,args,{windowsHide:true,detached:process.platform!=='win32',env:{...process.env,...extraEnv,HF_HUB_DISABLE_TELEMETRY:'1',DO_NOT_TRACK:'1',PYTORCH_ENABLE_MPS_FALLBACK:'1'},stdio:[input?'pipe':'ignore','pipe','pipe']});this.child=child;
    let tail='',buffer='';
    child.stdout.on('data',d=>{buffer+=d;let lines=buffer.split('\n');buffer=lines.pop();for(const line of lines){try{let event=JSON.parse(line);if(event.stage==='error')tail=event.message;else this.update(event);}catch{}}});
    child.stderr.on('data',d=>{tail=(tail+d).slice(-2500);const match=tail.match(/(\d+)%\|[^\n]*$/);if(this.job?.action==='download'&&match)this.update({message:'Downloading model files · '+match[1]+'% of current file'});});
    child.once('error',reject);child.once('close',code=>{this.child=null;code===0?resolve():reject(Error(this.cancelled?'Task cancelled.':tail||'The local creative engine stopped.'));});
-   child.stdin.on('error',()=>{});child.stdin.end(input?JSON.stringify(input):'');
+   if(child.stdin){child.stdin.on('error',()=>{});child.stdin.end(JSON.stringify(input));}
   });
  }
  async task(action,modelId,work){
