@@ -2,7 +2,7 @@ import {readFile, readdir, realpath, stat} from 'node:fs/promises';
 import path from 'node:path';
 
 const runtimeFiles = new Set([
-  'LICENSE','package.json','api.cjs','attachments.cjs','catalog.json','device.cjs',
+  'LICENSE','package.json','creative.cjs','creative-runtime.cjs','creative-worker.py','creative-catalog.json','api.cjs','attachments.cjs','catalog.json','device.cjs',
   'dictation.cjs','downloads.cjs','engine.cjs','inference.cjs','main.cjs',
   'model-layouts.json','preload.cjs','projects.cjs','updater.cjs','web-search.cjs',
   'install-update.ps1','install-update.sh',

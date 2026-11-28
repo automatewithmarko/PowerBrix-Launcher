@@ -4,6 +4,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {packager} from '@electron/packager';
+import {extractFile} from '@electron/asar';
 import {packageWhisper} from './whisper.mjs';
 import {macSigningConfiguration, notarizeDiskImage} from './mac-signing.mjs';
 import {ignoreApplicationPath, assertSafeDistributionTree} from './distribution-safety.mjs';
@@ -42,7 +43,7 @@ try {
     arch: platform === 'mac' ? 'arm64' : 'x64',
     out: stage,
     prune: true,
-    asar: true,
+    asar: {unpack: 'creative-worker.py'},
     icon,
     ignore: ignoreApplicationPath,
     afterPrune: [async ({buildPath}) => {await assertSafeDistributionTree(buildPath);}],
@@ -59,6 +60,10 @@ try {
       },
     }),
   });
+
+  const resources=platform==='mac'?path.join(appDir,product+'.app','Contents','Resources'):path.join(appDir,'resources');
+  for(const file of ['creative.cjs','creative-runtime.cjs','creative-catalog.json','renderer/studio.js','renderer/studio.css','renderer/creative-examples.js']){if(!extractFile(path.join(resources,'app.asar'),file).length)throw Error('Missing packaged creative runtime file: '+file);}
+  if(!(await readFile(path.join(resources,'app.asar.unpacked','creative-worker.py'))).length)throw Error('The Python worker must be available outside ASAR.');
 
   if (platform === 'mac') {
     const bundle = path.join(appDir, product + '.app');

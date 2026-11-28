@@ -75,10 +75,10 @@ async function ensureEngine(root, progress) {
 }
 
 // Current Metal/Vulkan/CPU builds supply memory-mapped execution for the full catalog.
-const mappedRelease = 'b12498';
+const mappedRelease = 'b12810';
 const mappedReleases = {
-  'darwin-arm64': ['macos-arm64.tar.gz',17282660,'88ba080b2b24bb69012633588c763b7ed20ea60b3f9e7fcbd1a5434eded3e325'],
-  'win32-x64': ['win-vulkan-x64.zip',38603223,'a6abf8babfab8249945c3318a2e29531d6235a87863c9e4227b4ce3f67f0e9b8'],
+  'darwin-arm64': ['macos-arm64.tar.gz',16894720,'911e158dfc97d386b24101543dc9f7be50db09220f8ed80a63e1ddc0b7e119f7'],
+  'win32-x64': ['win-vulkan-x64.zip',39301547,'134e518ee19a7c9d27b478a0d0817ce4e5f11b4f0d4f721dee8cbde2fc8017ee'],
 };
 const mappedInstalls = new Map();
 async function findMappedServer(directory, depth=0) {

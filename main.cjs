@@ -1,4 +1,7 @@
-const {app,BrowserWindow,ipcMain,dialog,shell,clipboard}=require('electron');
+const {app,BrowserWindow,ipcMain,dialog,shell,clipboard,protocol,net,nativeImage}=require('electron');
+const {CreativeStudio}=require('./creative.cjs');
+const creativeExamples=require('./renderer/creative-examples.js');
+protocol.registerSchemesAsPrivileged([{scheme:'pbx-media',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true}}]);
 const {existsSync}=require('node:fs');
 const fs=require('node:fs/promises');
 const path=require('node:path');
@@ -29,6 +32,7 @@ if (process.env.POWERBRIX_DATA_DIR && !app.isPackaged) {
 if(!app.requestSingleInstanceLock())app.exit(0);
 app.on('second-instance',()=>{if(window&&!window.isDestroyed()){if(window.isMinimized())window.restore();window.focus();}});
 const root=app.getPath('userData');
+const studio=new CreativeStudio(root,data=>notify('creative',data));
 const projects=new ProjectStore(root);
 const projectFolders=new Map();
 const settingsPath=path.join(root,'settings.json');
@@ -107,14 +111,27 @@ async function snapshot() {
   const models=pickModels(catalog,settings.report,free,new Set(local),new Map(resume))
     .map(model=>({...model,filesSupported:supportsFiles(model)}));
   if(fixture)models.push(fixtureModel);
-  return {...view,skills:skillList(),actual,platformSupported,free,models,scan:scan?.status,pull:pull?.progress,engineStatus:runtime.status,engineModelId:engineTarget||runtime.current?.id||null,engineBusy:Boolean(engineTask||modelMutation)};
+  return {...view,creative:await studio.state(),skills:skillList(),actual,platformSupported,free,models,scan:scan?.status,pull:pull?.progress,engineStatus:runtime.status,engineModelId:engineTarget||runtime.current?.id||null,engineBusy:Boolean(engineTask||modelMutation)};
 }
 async function ensureLocalApi(){
   if(!settings.plugins.includes('api'))throw Error('Install the API plugin first.');
   if(!localApi)localApi=new LocalApi(root,{
-    listModels:async()=>{const models=await Promise.all(catalog.map(async model=>await installed(model)?{id:model.id,name:model.name}:null));return models.filter(Boolean);},
+    listModels:async()=>{const models=await Promise.all(catalog.map(async model=>await installed(model)?{id:model.id,name:model.name,kind:'text'}:null));return [...models.filter(Boolean),...(await studio.state()).models.filter(m=>m.local)];},
+    readMedia:async id=>{const item=studio.history.find(x=>x.id===id);return item?{path:studio.outputPath(item),mime:item.kind==='image'?'image/png':'video/mp4'}:null;},
+    generate:async(input,signal)=>{
+      if(quitting||chat||scan||engineTask||modelMutation||studio.job)throw new ApiError(409,'The engine is busy. Retry when the current task finishes.');
+      const task={stop:new AbortController()};engineTask=task;let generating=false;
+      const stop=()=>{task.stop.abort();if(generating)studio.cancel();};signal.addEventListener('abort',stop,{once:true});
+      try{
+        if(signal.aborted)throw new ApiError(409,'Generation was stopped.');
+        const model=studio.model(input.model);if(!(await studio.installed(model)))throw new ApiError(404,'This model is not installed.');
+        const refs=[];for(const url of input.reference_images){const bytes=Buffer.from(url.split(',')[1],'base64');if(bytes.length>20*1024*1024)throw new ApiError(400,'Reference images must be under 20 MB each.');let image=nativeImage.createFromBuffer(bytes);if(image.isEmpty())throw new ApiError(400,'Invalid reference image.');const dimensions=image.getSize();if(dimensions.width*dimensions.height>40000000)throw new ApiError(400,'Reference images must be under 40 megapixels.');if(Math.max(dimensions.width,dimensions.height)>4096)image=image.resize(dimensions.width>=dimensions.height?{width:4096}:{height:4096});refs.push(await studio.importReference(image.toPNG(),'API reference'));}
+        await runtime.stop();if(task.stop.signal.aborted)throw new ApiError(409,'Generation was stopped.');
+        generating=true;return await studio.generate({modelId:input.model,prompt:input.prompt,steps:input.steps,size:input.size,ratio:input.ratio,strength:input.strength,referenceIds:refs.map(x=>x.id)});
+      }finally{signal.removeEventListener('abort',stop);if(engineTask===task)engineTask=null;}
+    },
     complete:async(input,signal,onDelta)=>{
-      if(quitting||chat||scan||engineTask||modelMutation)throw new ApiError(409,'The engine is busy. Wait for the current reply or system task, then retry.');
+      if(quitting||chat||scan||engineTask||modelMutation||studio.job)throw new ApiError(409,'The engine is busy. Wait for the current reply or system task, then retry.');
       const controller=new AbortController();chat=controller;
       const stop=()=>controller.abort();signal.addEventListener('abort',stop,{once:true});
       if(signal.aborted)controller.abort();
@@ -149,6 +166,18 @@ function cleanMessages(messages) {
   });
 }
 app.whenReady().then(async()=>{
+  await studio.init();
+  protocol.handle('pbx-media',async request=>{try{return net.fetch(await studio.asset(request.url));}catch{return new Response('Not found',{status:404});}});
+  action('creativeState',()=>studio.state());
+  action('creativeReference',async(modelId,available)=>{const model=studio.model(modelId);if(!model.referenceMode)throw Error('This model does not support reference images.');const maximum=model.maxReferences||1,limit=Number.isInteger(available)?Math.max(1,Math.min(maximum,available)):maximum;const result=await dialog.showOpenDialog(window,{title:limit>1?'Choose reference images':'Choose a reference image',properties:limit>1?['openFile','multiSelections']:['openFile'],filters:[{name:'Images',extensions:['png','jpg','jpeg','webp']}]});if(result.canceled||!result.filePaths.length)return [];if(result.filePaths.length>limit)throw Error('Select up to '+limit+' reference images for this model.');const prepared=[];for(const filename of result.filePaths){const stat=await fs.stat(filename);if(!stat.isFile()||stat.size>20*1024*1024)throw Error('Choose images up to 20 MB each.');let image=nativeImage.createFromBuffer(await fs.readFile(filename));if(image.isEmpty())throw Error('This image could not be opened. Use PNG, JPG or WebP.');const size=image.getSize();if(size.width*size.height>40000000)throw Error('Choose images smaller than 40 megapixels.');if(Math.max(size.width,size.height)>4096)image=image.resize(size.width>=size.height?{width:4096}:{height:4096});prepared.push({buffer:image.toPNG(),name:path.basename(filename)});}return Promise.all(prepared.map(x=>studio.importReference(x.buffer,x.name)));});
+  action('creativeSetup',()=>studio.setup());
+  action('creativeDownload',id=>studio.download(id));
+  action('creativeGenerate',async input=>{if(chat||scan||engineTask||modelMutation)throw Error('Finish the current chat or scan before generating.');await runtime.stop();return studio.generate(input);});
+  action('creativeCancel',()=>studio.cancel());
+  action('creativeUninstall',async id=>{const m=studio.model(id);const result=await dialog.showMessageBox(window,{type:'question',message:'Uninstall '+m.name+'?',detail:'Remove its downloaded weights. Generated images and videos stay in your library.',buttons:['Cancel','Uninstall'],defaultId:0,cancelId:0});if(result.response===1)await studio.uninstall(id);});
+  action('creativeDelete',id=>studio.deleteOutput(id));
+  action('creativeRestore',id=>studio.restoreOutput(id));
+  action('creativeExport',async id=>{const example=creativeExamples.find(x=>x.id===id);const item=example||studio.history.find(x=>x.id===id);if(!item)throw Error('Output not found.');const result=await dialog.showSaveDialog(window,{defaultPath:'PowerBrix-'+item.filename});if(result.filePath)await fs.copyFile(example?path.join(__dirname,'renderer',example.url):studio.outputPath(item),result.filePath);});
   if (demo) app.dock?.setIcon(path.join(__dirname,'assets','icon.png'));
   await fs.mkdir(root,{recursive:true,mode:0o700});
   settings={platform:actual,onboarded:false,directory:path.join(root,'models'),report:null,installed:{},selected:null,plugins:[],skills:[]};
@@ -346,7 +375,7 @@ app.whenReady().then(async()=>{
     settings.selected=id;await save();return snapshot();
   });
   action('playModel',async id=>{
-    if(chat||scan||engineTask||modelMutation)throw Error('Finish the current reply or system task first.');
+    if(chat||scan||engineTask||modelMutation||studio.job?.action==='generate')throw Error('Finish the current reply or system task first.');
     const model=catalog.find(item=>item.id===id);
     if(!model)throw Error('Unknown model.');
     const task={stop:new AbortController()};engineTask=task;
@@ -414,7 +443,7 @@ app.whenReady().then(async()=>{
     }
   });
   action('chat',async(id,messages,useWebSearch=false,projectId=null)=>{
-    if(chat||scan||engineTask||modelMutation)throw Error('Wait for the current scan or reply to finish first.');
+    if(chat||scan||engineTask||modelMutation||studio.job?.action==='generate')throw Error('Wait for the current scan or reply to finish first.');
     const model=fixture&&id===fixtureModel.id?fixtureModel:catalog.find(item=>item.id===id);
     if(!model||model!==fixtureModel&&!(await installed(model)))throw Error('Pull a model before starting a chat.');
     const history=cleanMessages(messages);
@@ -428,7 +457,7 @@ app.whenReady().then(async()=>{
     const prompt=history.map(({role,content})=>({role,content}));
     const enabledSkills = settings.plugins.includes('skills') ? settings.skills.filter(skill => skill.enabled) : [];
     if(quitting)throw Error('PowerBrix Launcher is closing.');
-    if(chat||scan||engineTask||modelMutation)throw Error('A scan or reply is already running.');
+    if(chat||scan||engineTask||modelMutation||studio.job?.action==='generate')throw Error('A scan or reply is already running.');
     const controller=new AbortController();
     chat=controller;
     const progress=status=>notify('chat', {status});
@@ -472,7 +501,7 @@ app.whenReady().then(async()=>{
     details.mediaTypes?.length === 1 && details.mediaTypes[0] === 'audio' &&
     settings.plugins.includes('microphone-typing')));
   if(settings.plugins.includes('api'))void ensureLocalApi().catch(error=>{apiFailure=error.message;});
-  window.loadFile(path.join(__dirname,'renderer','index.html'), demo ? {query:{demo:'1'}} : undefined);
+  window.loadFile(path.join(__dirname,'renderer','index.html'), demo ? {query:{demo:'1',studio:process.env.POWERBRIX_STUDIO_PREVIEW==='1'?'1':'0'}} : undefined);
   if(app.isPackaged && !process.windowsStore) {
     startUpdatePolling(app.getVersion(),update=>{
       if (updateProgress) return false;
@@ -488,7 +517,7 @@ app.on('before-quit',event=>{
   event.preventDefault();
   if(quitting)return;
   quitting=true;
-  updateAbort.abort();pull?.stop.abort();scan?.stop.abort();chat?.abort();dictation?.abort();engineTask?.stop.abort();
+  studio.cancel();updateAbort.abort();pull?.stop.abort();scan?.stop.abort();chat?.abort();dictation?.abort();engineTask?.stop.abort();
   Promise.allSettled([runtime.stop(),localApi?.close(),writes,projects.writes]).finally(()=>{
     shutdownComplete=true;
     app.quit();

@@ -7,7 +7,7 @@ const load = () => import('../packaging/distribution-safety.mjs');
 
 test('Application packaging includes runtime files but excludes signing files and local data',async()=>{
   const {ignoreApplicationPath:ignore,privateDistributionPath:privateFile}=await load();
-  for(const name of ['/main.cjs','/api.cjs','/renderer/app.js','/renderer/manrope.woff2','/assets/icon.png','/node_modules/mammoth/lib/index.js'])assert.equal(ignore(name),false,name);
+  for(const name of ['/main.cjs','/creative.cjs','/creative-runtime.cjs','/creative-worker.py','/creative-catalog.json','/renderer/studio.js','/renderer/studio.css','/renderer/creative-examples.js','/api.cjs','/renderer/app.js','/renderer/manrope.woff2','/assets/icon.png','/node_modules/mammoth/lib/index.js'])assert.equal(ignore(name),false,name);
   for(const name of ['/packaging/apple-ci-setup.mjs','/.github/workflows/launcher-release.yml','/README.md','/.env','/renderer/.env.local','/AuthKey_example.p8','/node_modules/example/private.key','/settings.json','/local-api.json','/secrets/key.txt','/user-data/chats.json','/untracked-script.cjs'])assert.equal(ignore(name),true,name);
   assert.equal(privateFile('C:\\build\\identity.pfx'),true);
   assert.equal(privateFile('renderer/model-logos/openai.svg'),false);

@@ -1153,5 +1153,62 @@
     "logo": "kimi",
     "parameterCount": 72706203648,
     "parameterSource": "https://huggingface.co/api/models/unsloth/Kimi-Dev-72B-GGUF/revision/7d0a1f3ffeae22372b9d5959b5d79199bbba71b6"
+  },
+  {
+    "id": "inkling2-q2",
+    "name": "Inkling 2 Mini 26B",
+    "vendor": "Thinking Machines",
+    "repo": "unsloth/Inkling-2-Mini-GGUF",
+    "quantization": "UD-Q2_K_XL",
+    "revision": "8078d149286eec7193795413b9e0643da6d11fa1",
+    "runtime": "mapped",
+    "files": [
+      {
+        "path": "Mainline_Support/Inkling-2-Mini-UD-Q2_K_XL.gguf_file",
+        "bytes": 9138716608,
+        "sha256": "b42841608ea380ddde5a3f1125081357128a3c71b80d006246de4e31292fc6c1"
+      }
+    ],
+    "logo": "thinkingmachines",
+    "parameterCount": 26070390272,
+    "parameterSource": "https://huggingface.co/api/models/unsloth/Inkling-2-Mini-GGUF/revision/8078d149286eec7193795413b9e0643da6d11fa1"
+  },
+  {
+    "id": "inkling2",
+    "name": "Inkling 2 Mini 26B",
+    "vendor": "Thinking Machines",
+    "repo": "unsloth/Inkling-2-Mini-GGUF",
+    "quantization": "UD-Q4_K_M",
+    "revision": "8078d149286eec7193795413b9e0643da6d11fa1",
+    "runtime": "mapped",
+    "files": [
+      {
+        "path": "Mainline_Support/Inkling-2-Mini-UD-Q4_K_M.gguf_file",
+        "bytes": 16610544608,
+        "sha256": "78fcedcf93c5d1bfe83e225513b71392bb52259be0eaa5f8899c856a2e5834ae"
+      }
+    ],
+    "logo": "thinkingmachines",
+    "parameterCount": 26070390272,
+    "parameterSource": "https://huggingface.co/api/models/unsloth/Inkling-2-Mini-GGUF/revision/8078d149286eec7193795413b9e0643da6d11fa1"
+  },
+  {
+    "id": "inkling2-q8",
+    "name": "Inkling 2 Mini 26B",
+    "vendor": "Thinking Machines",
+    "repo": "unsloth/Inkling-2-Mini-GGUF",
+    "quantization": "UD-Q8_K_XL",
+    "revision": "8078d149286eec7193795413b9e0643da6d11fa1",
+    "runtime": "mapped",
+    "files": [
+      {
+        "path": "Mainline_Support/Inkling-2-Mini-UD-Q8_K_XL.gguf_file",
+        "bytes": 22867452896,
+        "sha256": "2da51788d43a17e1f033bec420fa83ba9cb87ac1f0130dc9135a4d2ed2678b68"
+      }
+    ],
+    "logo": "thinkingmachines",
+    "parameterCount": 26070390272,
+    "parameterSource": "https://huggingface.co/api/models/unsloth/Inkling-2-Mini-GGUF/revision/8078d149286eec7193795413b9e0643da6d11fa1"
   }
 ]

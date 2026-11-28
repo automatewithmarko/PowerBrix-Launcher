@@ -1207,5 +1207,133 @@
     "expertsUsed": null,
     "outputEmbeddingBytes": 0,
     "source": "https://huggingface.co/api/models/unsloth/Kimi-Dev-72B-GGUF/revision/7d0a1f3ffeae22372b9d5959b5d79199bbba71b6"
+  },
+  "inkling2-q2": {
+    "layers": 24,
+    "expertCount": 128,
+    "expertsUsed": 8,
+    "denseBytes": 731829504,
+    "expertBytes": 6561222656,
+    "outputEmbeddingBytes": 506580480,
+    "types": {
+      "0": {
+        "denseBytes": 147523584,
+        "expertBytes": 20480
+      },
+      "14": {
+        "denseBytes": 99912960,
+        "expertBytes": 0
+      },
+      "8": {
+        "denseBytes": 385726464,
+        "expertBytes": 0
+      },
+      "30": {
+        "denseBytes": 3833856,
+        "expertBytes": 0
+      },
+      "19": {
+        "denseBytes": 0,
+        "expertBytes": 796262400
+      },
+      "13": {
+        "denseBytes": 49876992,
+        "expertBytes": 0
+      },
+      "40": {
+        "denseBytes": 0,
+        "expertBytes": 2102132736
+      },
+      "16": {
+        "denseBytes": 0,
+        "expertBytes": 875888640
+      },
+      "17": {
+        "denseBytes": 0,
+        "expertBytes": 392822784
+      },
+      "22": {
+        "denseBytes": 0,
+        "expertBytes": 2394095616
+      },
+      "12": {
+        "denseBytes": 36827136,
+        "expertBytes": 0
+      },
+      "18": {
+        "denseBytes": 8128512,
+        "expertBytes": 0
+      }
+    },
+    "decodePassFactor": 2,
+    "source": "https://huggingface.co/api/models/unsloth/Inkling-2-Mini-GGUF/revision/8078d149286eec7193795413b9e0643da6d11fa1",
+    "tensorSource": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/8078d149286eec7193795413b9e0643da6d11fa1/Mainline_Support/Inkling-2-Mini-UD-Q2_K_XL.gguf_file",
+    "embeddingBytes": 506580480,
+    "lookupBytes": 0,
+    "hasOutput": true
+  },
+  "inkling2": {
+    "layers": 24,
+    "expertCount": 128,
+    "expertsUsed": 8,
+    "denseBytes": 835700736,
+    "expertBytes": 14778650624,
+    "outputEmbeddingBytes": 984213504,
+    "types": {
+      "0": {
+        "denseBytes": 147523584,
+        "expertBytes": 20480
+      },
+      "8": {
+        "denseBytes": 684343296,
+        "expertBytes": 1443889152
+      },
+      "30": {
+        "denseBytes": 3833856,
+        "expertBytes": 0
+      },
+      "40": {
+        "denseBytes": 0,
+        "expertBytes": 11466178560
+      },
+      "13": {
+        "denseBytes": 0,
+        "expertBytes": 1868562432
+      }
+    },
+    "decodePassFactor": 2,
+    "source": "https://huggingface.co/api/models/unsloth/Inkling-2-Mini-GGUF/revision/8078d149286eec7193795413b9e0643da6d11fa1",
+    "tensorSource": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/8078d149286eec7193795413b9e0643da6d11fa1/Mainline_Support/Inkling-2-Mini-UD-Q4_K_M.gguf_file",
+    "embeddingBytes": 984213504,
+    "lookupBytes": 0,
+    "hasOutput": true
+  },
+  "inkling2-q8": {
+    "layers": 24,
+    "expertCount": 128,
+    "expertsUsed": 8,
+    "denseBytes": 1382909952,
+    "expertBytes": 19619926016,
+    "outputEmbeddingBytes": 1852637184,
+    "types": {
+      "0": {
+        "denseBytes": 34277376,
+        "expertBytes": 20480
+      },
+      "30": {
+        "denseBytes": 1348632576,
+        "expertBytes": 8153726976
+      },
+      "40": {
+        "denseBytes": 0,
+        "expertBytes": 11466178560
+      }
+    },
+    "decodePassFactor": 2,
+    "source": "https://huggingface.co/api/models/unsloth/Inkling-2-Mini-GGUF/revision/8078d149286eec7193795413b9e0643da6d11fa1",
+    "tensorSource": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/8078d149286eec7193795413b9e0643da6d11fa1/Mainline_Support/Inkling-2-Mini-UD-Q8_K_XL.gguf_file",
+    "embeddingBytes": 1852637184,
+    "lookupBytes": 0,
+    "hasOutput": true
   }
 }

@@ -1,7 +1,7 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs/promises');const path=require('node:path');const os=require('node:os');const cp=require('node:child_process');const {EventEmitter}=require('node:events');const {PassThrough}=require('node:stream');
 test('all model paths launch on CPU/SSD and mapped paths allow GPU offloading with a CPU fallback',async t=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'pbx-execution-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
- const directory=path.join(root,'engine','local-b12498-'+process.platform+'-'+process.arch);await fs.mkdir(directory,{recursive:true});await fs.writeFile(path.join(directory,process.platform==='win32'?'llama-server.exe':'llama-server'),'');
+ const directory=path.join(root,'engine','local-b12810-'+process.platform+'-'+process.arch);await fs.mkdir(directory,{recursive:true});await fs.writeFile(path.join(directory,process.platform==='win32'?'llama-server.exe':'llama-server'),'');
  let lastArgs,failGpu=false;
  t.mock.method(cp,'spawn',(exe,args)=>{lastArgs=args;const child=new EventEmitter();child.stdout=new PassThrough();child.stderr=new PassThrough();child.exitCode=failGpu&&args.includes('--cpu-moe')?1:null;child.signalCode=null;return child});
  t.mock.method(global,'fetch',async url=>({ok:true,json:async()=>url.endsWith('/props')?{default_generation_settings:{n_ctx:8192}}:{data:[{id:'test'}]}}));

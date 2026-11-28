@@ -1,4 +1,5 @@
 const http=require('node:http');
+const {createReadStream}=require('node:fs');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {randomBytes,randomUUID,timingSafeEqual}=require('node:crypto');
@@ -19,16 +20,30 @@ function validateRequest(body){
   if(body.tools||body.tool_choice)throw new ApiError(400,'This API currently supports text chat, without tool calls.');
   return {model:body.model,messages,stream:body.stream===true,options};
 }
-function readBody(request){return new Promise((resolve,reject)=>{
+function validateMediaRequest(body,kind,model){
+ if(!body||typeof body!=='object'||typeof body.model!=='string'||!model)throw new ApiError(404,'This model is not installed. Download it in Launcher first.');
+ if(model.kind!==kind)throw new ApiError(400,'Use the '+(model.kind==='image'?'image':model.kind==='video'?'video':'chat')+' endpoint for this model.');
+ if(typeof body.prompt!=='string'||!body.prompt.trim()||body.prompt.length>6000)throw new ApiError(400,'Provide a prompt of up to 6,000 characters.');
+ if(body.steps!==undefined&&(!Number.isInteger(body.steps)||body.steps<1||body.steps>60))throw new ApiError(400,'steps must be between 1 and 60.');
+ if(body.size!==undefined&&![256,512,768,1024].includes(body.size))throw new ApiError(400,'size must be 256, 512, 768 or 1024.');
+ if(body.ratio!==undefined&&!['landscape','portrait','square'].includes(body.ratio))throw new ApiError(400,'ratio must be landscape, portrait or square.');
+ if(body.strength!==undefined&&(!Number.isFinite(body.strength)||body.strength<.1||body.strength>.95))throw new ApiError(400,'strength must be between 0.1 and 0.95.');
+ const references=body.reference_images??[];
+ if(!Array.isArray(references)||references.length>(model.maxReferences||0)||references.some(x=>typeof x!=='string'||x.length>28*1024*1024||!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(x)))throw new ApiError(400,'reference_images must contain supported base64 image data URLs within this model’s reference limit.');
+ const format=body.response_format||'url';if(!['url','b64_json'].includes(format)||kind==='video'&&format!=='url')throw new ApiError(400,'Use url response format for video; images support url or b64_json.');
+ if(body.stream!==undefined||body.n!==undefined&&body.n!==1)throw new ApiError(400,'Media requests generate one file and return when it is ready.');
+ return {model:body.model,prompt:body.prompt.trim(),steps:body.steps,size:body.size,ratio:body.ratio,strength:body.strength,reference_images:references,response_format:format};
+}
+function readBody(request,limit=1024*1024){return new Promise((resolve,reject)=>{
   let chunks=[],size=0,settled=false;
   const timer=setTimeout(()=>finish(new ApiError(408,'Request body took too long.')),15000);timer.unref();
   const finish=(error,value)=>{if(settled)return;settled=true;clearTimeout(timer);error?reject(error):resolve(value);};
-  request.on('data',chunk=>{if(settled)return;size+=chunk.length;if(size>1024*1024){chunks=[];finish(new ApiError(413,'Request body exceeds 1 MB.'));return;}chunks.push(chunk);});
+  request.on('data',chunk=>{if(settled)return;size+=chunk.length;if(size>limit){chunks=[];finish(new ApiError(413,'Request body exceeds the endpoint size limit.'));return;}chunks.push(chunk);});
   request.on('end',()=>{if(settled)return;try{finish(null,JSON.parse(Buffer.concat(chunks).toString('utf8')));}catch{finish(new ApiError(400,'Request body must be valid JSON.'));}});
   request.on('error',()=>finish(new ApiError(400,'Request was interrupted.')));
 });}
 class LocalApi{
-  constructor(root,{listModels,complete}){this.file=path.join(root,'local-api.json');this.listModels=listModels;this.complete=complete;this.server=null;this.config=null;this.pending=new Set();}
+  constructor(root,{listModels,complete,generate,readMedia}){this.file=path.join(root,'local-api.json');this.listModels=listModels;this.complete=complete;this.generate=generate;this.readMedia=readMedia;this.server=null;this.config=null;this.pending=new Set();}
   async save(config){await fs.writeFile(this.file+'.tmp',JSON.stringify(config),{mode:0o600});await fs.chmod(this.file+'.tmp',0o600);await fs.rename(this.file+'.tmp',this.file);}
   async start(){
     if(this.server?.listening)return this.info();
@@ -54,12 +69,37 @@ class LocalApi{
       const actual=Buffer.from(token),expected=Buffer.from(this.config.key);
       if(actual.length!==expected.length||!timingSafeEqual(actual,expected))throw new ApiError(401,'A valid Bearer API key is required.');
       const pathname=new URL(request.url,'http://127.0.0.1').pathname;
-      if(pathname==='/v1/models'&&request.method==='GET')return json(200,{object:'list',data:(await this.listModels()).map(model=>({id:model.id,object:'model',created:0,owned_by:'powerbrix',name:model.name}))});
+      if(pathname==='/v1/models'&&request.method==='GET')return json(200,{object:'list',data:(await this.listModels()).map(model=>({id:model.id,object:'model',created:0,owned_by:'powerbrix',name:model.name,type:model.kind||'text',...(model.maxReferences?{max_reference_images:model.maxReferences}:{})}))});
+      const mediaMatch=pathname.match(/^\/v1\/media\/([a-f0-9-]{36})$/);
+      if(mediaMatch&&request.method==='GET'){
+        if(!this.readMedia)throw new ApiError(404,'Media not found.');
+        const media=await this.readMedia(mediaMatch[1]);if(!media)throw new ApiError(404,'Media not found.');
+        const stat=await fs.stat(media.path).catch(()=>null);if(!stat)throw new ApiError(404,'Media not found.');
+        response.writeHead(200,{'Content-Type':media.mime,'Content-Length':stat.size,'Content-Disposition':'attachment; filename="'+mediaMatch[1]+(media.mime==='video/mp4'?'.mp4':'.png')+'"'});
+        const stream=createReadStream(media.path);stream.on('error',()=>response.destroy());response.on('close',()=>stream.destroy());stream.pipe(response);return;
+      }
+      const kind=pathname==='/v1/images/generations'?'image':pathname==='/v1/videos/generations'?'video':null;
+      if(kind){
+        if(request.method!=='POST')throw new ApiError(405,'Use POST for generation requests.');
+        if(!/^application\/json(?:;|$)/i.test(request.headers['content-type']||''))throw new ApiError(415,'Use Content-Type: application/json.');
+        const body=await readBody(request,60*1024*1024),models=await this.listModels();
+        const input=validateMediaRequest(body,kind,models.find(m=>m.id===body?.model));
+        if(!this.generate)throw new ApiError(503,'Creative generation is not available.');
+        controller=new AbortController();this.pending.add(controller);response.on('close',()=>{if(!response.writableEnded)controller.abort();});
+        const output=await this.generate(input,controller.signal);
+        if(controller.signal.aborted)throw new ApiError(409,'Generation was stopped.');
+        const media=await this.readMedia(output.id);if(!media)throw new ApiError(500,'The generated file is unavailable.');
+        const item={id:output.id,media_type:kind==='image'?'image/png':'video/mp4',width:output.width,height:output.height,...(kind==='video'?{frames:output.frames,fps:output.fps}:{})};
+        if(input.response_format==='b64_json')item.b64_json=(await fs.readFile(media.path)).toString('base64');else item.url=this.info().baseUrl+'/media/'+output.id;
+        return json(200,{created:Math.floor(Date.now()/1000),model:input.model,data:[item]});
+      }
       if(pathname!=='/v1/chat/completions')throw new ApiError(404,'Endpoint not found.');
       if(request.method!=='POST')throw new ApiError(405,'Use POST for chat completions.');
       if(!/^application\/json(?:;|$)/i.test(request.headers['content-type']||''))throw new ApiError(415,'Use Content-Type: application/json.');
       const input=validateRequest(await readBody(request));
-      if(!(await this.listModels()).some(model=>model.id===input.model))throw new ApiError(404,'This model is not installed. Download it in the Launcher first.');
+      const installedModels=await this.listModels();
+      if(!installedModels.some(model=>model.id===input.model))throw new ApiError(404,'This model is not installed. Download it in the Launcher first.');
+      if(installedModels.find(m=>m.id===input.model)?.kind&&installedModels.find(m=>m.id===input.model).kind!=='text')throw new ApiError(400,'Use the image or video generation endpoint for this model.');
       controller=new AbortController();this.pending.add(controller);
       response.on('close',()=>{if(!response.writableEnded)controller.abort();});
       const id='chatcmpl_'+randomUUID(),created=Math.floor(Date.now()/1000);
@@ -84,4 +124,4 @@ class LocalApi{
     }finally{if(controller)this.pending.delete(controller);}
   }
 }
-module.exports={LocalApi,ApiError,validateRequest};
+module.exports={LocalApi,ApiError,validateRequest,validateMediaRequest};

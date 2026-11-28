@@ -1,6 +1,6 @@
 {
   "name": "powerbrix-launcher",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "description": "PowerBrix local AI desktop app",
   "license": "SEE LICENSE IN LICENSE",
   "main": "main.cjs",
@@ -9,7 +9,8 @@
     "test": "node --test",
     "package:mac": "node packaging/installer.mjs mac",
     "package:win": "node packaging/installer.mjs win",
-    "package:store": "node packaging/installer.mjs store"
+    "package:store": "node packaging/installer.mjs store",
+    "demo": "node preview.cjs"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.0",

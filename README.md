@@ -85,6 +85,16 @@ In **Plugins**, you can enable Chat History, Microphone Typing, Skills, and Inte
 
 Starting with v0.1.16, Mac installers are signed with a Developer ID Application certificate, notarized by Apple, and include stapled approval tickets. The release process verifies both the app and DMG with Gatekeeper before publication. The Windows installer remains unsigned. The Windows build and installer contents are verified during packaging; live Windows inference and updating need hardware validation.
 
+## Creative Studio and media API
+
+Creative Studio runs image and video generation on your computer. Discover Models includes separate filters for language, image and video models, with provider logos and download sizes. The first setup installs a private Python/PyTorch runtime without changing system Python. Model weights and the creative runtime download on demand; they are not bundled into the installer.
+
+Reference uploads appear inside the prompt. Supported image models use one starting image; LTX supports first and last keyframes. Creativity and generation steps are available through the cascading Settings menu. Generated files stay in your local library, with download, prompt reuse, regeneration and recoverable deletion.
+
+The API plugin now exposes installed text, image and video models. Its sample cURL and HTTP requests automatically follow the selected model. Media requests use `POST /v1/images/generations` or `POST /v1/videos/generations`; the result is a download URL protected by the same API key. Supported models also accept reference images as base64 data URLs. API keys, models, prompts, skills, plugins and chats remain in the user profile, outside the app and source repository.
+
+The included gallery samples are showcase media, generated separately with GPT Image and Kling 3 Pro. They are not benchmarks or outputs from the downloaded local models. Local quality and generation time depend on the selected model, hardware and settings. CPU execution is supported, but video generation benefits substantially from a GPU. Model licenses and RAM guidance are shown in the app.
+
 ## Build from source
 
 Use Node.js 22.12+ and npm.

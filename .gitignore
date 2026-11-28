@@ -27,3 +27,7 @@ settings.json
 models/
 user-data/
 security-audit*.json
+
+.local-*
+__pycache__/
+*.pyc

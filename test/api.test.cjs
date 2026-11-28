@@ -38,3 +38,20 @@ test('busy errors have a useful status and shutdown cancels active work',async t
  api.complete=async(_input,signal)=>{began();return new Promise((_,reject)=>signal.addEventListener('abort',()=>{aborted=true;reject(Error('Stopped'))},{once:true}));};
  const pending=request(api).catch(()=>null);await started;await api.close();await pending;assert.equal(aborted,true);
 });
+test('media endpoints list types, enforce capabilities and protect generated downloads',async t=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'pbx-media-api-'));const id='4df622b1-dcbf-45c0-b61f-58fc17ebf835',file=path.join(root,'output.png');await fs.writeFile(file,'media-bytes');let captured,calls=0;
+ const models=[{id:'text',kind:'text'},{id:'picture',kind:'image',maxReferences:1},{id:'movie',kind:'video',maxReferences:2}];
+ const api=new LocalApi(root,{listModels:async()=>models,complete:async()=>{throw Error('Wrong endpoint');},generate:async input=>{calls++;captured=input;return {id,width:512,height:320,frames:9,fps:8};},readMedia:async output=>output===id?{path:file,mime:captured?.model==='movie'?'video/mp4':'image/png'}:null});await api.start();t.after(async()=>{await api.close();await fs.rm(root,{recursive:true,force:true});});
+ const headers={Authorization:'Bearer '+api.info().key,'Content-Type':'application/json'},post=(route,body)=>fetch(api.info().baseUrl+route,{method:'POST',headers,body:JSON.stringify(body)});
+ const list=await fetch(api.info().baseUrl+'/models',{headers}).then(r=>r.json());assert.deepEqual(list.data.map(m=>m.type),['text','image','video']);
+ assert.equal((await post('/images/generations',{model:'missing',prompt:'Sunrise'})).status,404);
+ assert.equal((await post('/images/generations',{model:'movie',prompt:'Sunrise'})).status,400);
+ assert.equal((await post('/images/generations',{model:'picture',prompt:'Sunrise',steps:1000})).status,400);
+ assert.equal((await post('/images/generations',{model:'picture',prompt:'Sunrise',reference_images:['file:///private/file']})).status,400);
+ assert.equal((await post('/videos/generations',{model:'movie',prompt:'Sunrise',response_format:'b64_json'})).status,400);assert.equal(calls,0);
+ const response=await post('/images/generations',{model:'picture',prompt:'Sunrise',steps:6,ratio:'landscape'});assert.equal(response.status,200);const image=await response.json();assert.equal(captured.steps,6);assert.equal(image.data[0].url,api.info().baseUrl+'/media/'+id);
+ assert.equal((await fetch(image.data[0].url)).status,401);const download=await fetch(image.data[0].url,{headers});assert.equal(download.headers.get('content-type'),'image/png');assert.equal(await download.text(),'media-bytes');
+ const inline=await post('/images/generations',{model:'picture',prompt:'Sunrise',response_format:'b64_json'});assert.equal(Buffer.from((await inline.json()).data[0].b64_json,'base64').toString(),'media-bytes');
+ const video=await post('/videos/generations',{model:'movie',prompt:'Moving sunrise'}).then(r=>r.json());assert.equal(video.data[0].media_type,'video/mp4');assert.equal(video.data[0].fps,8);
+ assert.equal((await post('/chat/completions',{model:'picture',messages:prompt.messages})).status,400);
+});

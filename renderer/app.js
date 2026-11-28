@@ -19,6 +19,7 @@ let editingIndex = null,editingDraft = '';
 let apiInfo=null,apiModelId=null,apiModelOpen=false,apiLoading=false,apiRequestFormat='curl';
 let apiCodeTransition=0;
 let apiKeyRevealed=false,apiCodeRevealed=false;
+let modelKind='all';
 let catalogFilter={provider:'all',parameters:'all',sort:'speed'},catalogMenu=null;
 let modelMenuOpen = false;
 let skillsMenuOpen = false;
@@ -38,6 +39,9 @@ if(!Array.isArray(turns))turns=[];
 turns=turns.map(normalizeReasoning);
 const icon=(d)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
 const icons={
+  studio:icon('M12 2l2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7L12 2Z'),
+  images:icon('M3 3h18v18H3V3Zm0 13 5-5 4 4 3-3 6 6M16 7h.01'),
+  videos:icon('M3 5h13v14H3V5Zm13 5 5-3v10l-5-3'),
   paperclip:icon('M9 13l6-6a2 2 0 0 1 3 3l-8 8a4 4 0 0 1-6-6l9-9a5 5 0 0 1 7 7l-8 8'),
   chevron:icon('M6 15l6-6 6 6'),
   close:icon('M6 6l12 12M18 6L6 18'),
@@ -204,27 +208,38 @@ function onboarding(){
   return '<main class="setup results"><div class="setup-header"><div class="brand">'+svgBrand+'</div>'+(homeReady?button('home','Go to Home '+icons.arrow,'textbtn'):'')+'</div>'+systems()+'<h1>See What Your <em>Machine Can Run.</em></h1><p>Choose a model to pull. Speeds estimate text generation on this machine.</p>'+(state.scan?'<div class="scan-note" role="status"><i class="spinner"></i><span id="scan-status">'+esc(state.scan)+'</span></div>':'')+machine()+analysisNotice()+catalogPanel(state.models)+'<footer>'+(homeReady?button('home','Go to Home '+icons.arrow,'btn primary'):'')+'</footer></main>';
 }
 function providerLogo(provider){
-  const logos={Google:'google',Meta:'meta',Qwen:'qwen',OpenAI:'openai',DeepSeek:'deepseek',Microsoft:'microsoft','Mistral AI':'mistral',IBM:'ibm','Moonshot AI':'kimi'};
+  const creativeAsset=window.PowerBrixStudio.providerAssets[provider];
+  if(creativeAsset)return '<img src="model-logos/'+esc(creativeAsset)+'" class="provider-logo" width="16" height="16" alt="">';
+  const logos={Google:'google',Meta:'meta',Qwen:'qwen',OpenAI:'openai',DeepSeek:'deepseek',Microsoft:'microsoft','Mistral AI':'mistral',IBM:'ibm','Moonshot AI':'kimi','Thinking Machines':'thinkingmachines'};
   return logos[provider]?'<img src="model-logos/'+logos[provider]+'.svg" class="provider-logo" width="16" height="16" alt="">':icons.models;
 }
 function catalogControls(rows){
-  const providers=[...new Set(rows.map(model=>model.vendor).filter(Boolean))].sort();
+  const providers=[...new Set([...rows,...(state.creative?.models||[])].map(model=>model.vendor).filter(Boolean))].sort();
   const menus=[['provider','Provider',[['all','All providers'],...providers.map(value=>[value,value])]],['parameters','Parameter size',window.PowerBrixCatalog.parameterFilters],['sort','Sort',[['speed','Speed: High to low'],['memory-asc','Memory: Low to high'],['memory-desc','Memory: High to low']]]];
-  return '<div class="catalog-controls">'+menus.map(([key,label,options])=>'<div class="catalog-filter">'
+  return '<div class="catalog-controls">'+menus.filter(([key])=>key!=='parameters'||!['image','video'].includes(modelKind)).map(([key,label,options])=>'<div class="catalog-filter">'
     +button('catalog-menu:'+key,(key==='provider'?providerLogo(catalogFilter[key]):'')+'<span>'+esc(options.find(([value])=>value===catalogFilter[key])?.[1]||label)+'</span>'+icons.chevron,'catalog-filter-toggle','aria-label="'+label+'" aria-haspopup="listbox" aria-expanded="'+(catalogMenu===key)+'"'+(key==='sort'?' title="Memory sorting uses model weight size in GB, not minimum RAM. SSD streaming models can use less RAM."':key==='parameters'?' title="A plus means at least this many total parameters."':''))
     +'<div class="catalog-filter-options" role="listbox" aria-label="'+label+'"'+(catalogMenu===key?'':' hidden')+'>'+options.map(([value,text])=>button('catalog-filter:'+key,(key==='provider'?providerLogo(value):'')+'<span>'+esc(text)+'</span>','','data-filter-value="'+esc(value)+'" role="option" aria-selected="'+(catalogFilter[key]===value)+'"')).join('')+'</div></div>').join('')+'</div>';
 }
 
 function catalogPanel(rows){
   const browsing=page!=='models';
-  const filtered=browsing?window.PowerBrixCatalog.filterModels(rows,catalogFilter):rows;
-  return '<section class="catalog"><header class="catalog-header"><div class="catalog-heading"><h2>Models for this device</h2><p>'+gb(state.free)+' available for downloads</p></div>'+(browsing?catalogControls(rows):'')+button('folder',icons.sdCard+'<span>Change storage</span>','btn secondary compact storage-button',state.pull||busy?'disabled':'')+'</header>'
-    +(filtered.length?modelRows(filtered):browsing?'<div class="catalog-no-results"><h3>No matching models</h3><p>Try another provider or parameter size.</p>'+button('catalog-reset','Reset filters','btn secondary compact')+'</div>':modelRows(filtered))
-    +'<footer>Estimates vary with context and hardware. SSD streaming can run models larger than RAM, provided they fit on your drive. Memory sorting uses model weight size, not minimum RAM.</footer></section>';
+  const hasMedia=['discover','models'].includes(page);
+  const allMedia=hasMedia?(state.creative?.models||[]).filter(m=>page!=='models'||m.local):[];
+  const media=allMedia.filter(m=>(modelKind==='all'||m.kind===modelKind)&&(catalogFilter.provider==='all'||m.vendor===catalogFilter.provider));
+  if(catalogFilter.sort==='memory-asc')media.sort((a,b)=>a.bytes-b.bytes);
+  if(catalogFilter.sort==='memory-desc')media.sort((a,b)=>b.bytes-a.bytes);
+  const textRows=hasMedia&&!['all','llm'].includes(modelKind)?[]:rows;
+  const filtered=browsing?window.PowerBrixCatalog.filterModels(textRows,catalogFilter):textRows;
+  const kindTabs=hasMedia?'<div class="model-kind-tabs" role="tablist" aria-label="Model types">'+[['all','All Models'],['llm','LLMs'],['image','Image Generation'],['video','Video Generation']].map(([id,label])=>button('model-kind:'+id,label,modelKind===id?'active':'','role="tab" aria-selected="'+(modelKind===id)+'"')).join('')+'</div>':'';
+  return kindTabs+'<section class="catalog"><header class="catalog-header"><div class="catalog-heading"><h2>Models for this device</h2><p>'+gb(state.free)+' available for downloads</p></div>'+(browsing?catalogControls(rows):'')+button('folder',icons.sdCard+'<span>Change storage</span>','btn secondary compact storage-button',state.pull||busy?'disabled':'')+'</header>'
+    +(filtered.length?modelRows(filtered):'')
+    +(media.length?'<section class="creative-models-section"><h3 class="creative-discover-heading">'+(modelKind==='all'?'Creative models':modelKind==='video'?'Video generation':'Image generation')+'</h3><div id="discover-creative-progress" class="creative-storage-note" role="status">'+esc(state.creative?.job?.message||'Download and run these models in Creative Studio. Model setup includes a separate local diffusion engine.')+'</div><div class="studio-model-grid">'+window.PowerBrixStudio.modelCards(media)+'</div><small class="creative-storage-note">Creative model storage: '+esc(state.creative?.directory||'Local app data')+'. RAM guidance is approximate. Video is more demanding; CPU inference is available but slower.</small></section>':'')
+    +(!filtered.length&&!media.length?'<div class="catalog-no-results"><h3>No matching models</h3><p>Try another model type or provider.</p>'+button('catalog-reset','Reset filters','btn secondary compact')+'</div>':'')
+    +'<footer>Text speeds estimate token generation. Creative models show download size and RAM guidance instead. Models and outputs remain local.</footer></section>';
 }
 
-const nav=[['chat','AI Chat'],['plugins','Plugins'],['models','My Models'],['discover','Discover Models']];
-const navItems=()=>[nav[0],...nav.slice(1),...(hasPlugin('api')?[['api','API']]:[])];
+const nav=[['studio','Creative Studio'],['chat','AI Chat'],['plugins','Plugins'],['models','My Models'],['discover','Discover Models']];
+const navItems=()=>[nav[1],nav[0],...nav.slice(2),...(hasPlugin('api')?[['api','API']]:[])];
 const engineLabels={stopped:'Engine Stopped',loading:'Model loading',running:'Engine Running'};
 function updateEngineStatus(status) {
   const indicator=document.querySelector('#engine-status');
@@ -255,7 +270,7 @@ function syncEngineMenu() {
   toggle.setAttribute('aria-expanded',String(engineMenuOpen));
   menu.hidden=!engineMenuOpen;
   if(!engineMenuOpen)return;
-  const models=state.models.filter(model=>model.local&&model.runtime!=='fixture');
+  const models=installedApiModels();
   menu.innerHTML='<header><strong>Model engines</strong><small>One active model at a time</small></header>'
     +(models.length?models.map(model=>{
       const active=state.engineModelId===model.id&&state.engineStatus!=='stopped';
@@ -565,13 +580,17 @@ async function loadApiConfiguration(){
   finally{apiLoading=false;if(page==='api')render();}
 }
 function maskedApiKey(){return 'PBX_'+ '*'.repeat(24);}
+function installedApiModels(){return [...state.models.filter(m=>m.local&&m.runtime!=='fixture').map(m=>({...m,kind:'text'})),...(state.creative?.models||[]).filter(m=>m.local)];}
+function apiModelLogo(model){const asset=window.PowerBrixStudio?.providerAssets[model.vendor];return model.kind!=='text'&&asset?'<img class="model-logo" src="model-logos/'+esc(asset)+'" alt="" width="24" height="24">':modelLogo(model);}
+function apiKindGuide(model){const kind=model?.kind||'text';if(kind==='text')return '<h3>Text responses</h3><p>POST to <code>/v1/chat/completions</code> with <code>model</code> and <code>messages</code>. Read the reply in <code>choices[0].message.content</code>. Set <code>stream: true</code> for streaming. Optional settings: <code>max_tokens</code> (1–4096), <code>temperature</code> (0–2) and <code>top_p</code> (above 0, up to 1).</p>';return '<h3>'+ (kind==='image'?'Image':'Video')+' generation</h3><p>POST to <code>/v1/'+(kind==='image'?'images':'videos')+'/generations</code> with <code>model</code> and <code>prompt</code>. One request creates one file, saved in Creative Studio. The response arrives when generation finishes, so allow longer timeouts for larger models.</p><p>Use <code>data[0].url</code> to download the output with the same Bearer authorization header. '+(kind==='image'?'Set <code>response_format: "b64_json"</code> to receive PNG bytes as base64 instead.':'Outputs are MP4 videos; the response includes frame count and FPS.')+'</p><p>Optional settings: <code>steps</code> (1–60), <code>size</code> (256, 512, 768 or 1024), and <code>ratio</code> (landscape, portrait or square). Video size selects a Draft, Balanced or Detailed preset.</p>'+(model?.maxReferences?'<h3>Reference images</h3><p>This model accepts up to '+model.maxReferences+' reference image'+(model.maxReferences>1?'s':'')+'. Pass <code>reference_images</code> as an array of PNG, JPEG or WebP base64 data URLs, each under 20 MB. '+(kind==='image'?'Optional <code>strength</code> (0.1–0.95) controls how much the starting image changes.':'With two images, the first and second become the first and last video keyframes.')+'</p>':'');}
 function apiExamples(reveal=true){
-  const models=state.models.filter(model=>model.local&&model.runtime!=='fixture');
+  const models=installedApiModels();
   const model=models.find(model=>model.id===apiModelId)||models[0];
   const base=apiInfo?.baseUrl||'http://127.0.0.1:38473/v1';
   const key=apiInfo?.key?(reveal?apiInfo.key:maskedApiKey()):'YOUR_API_KEY';
-  const body=JSON.stringify({model:model?.id||'INSTALLED_MODEL_ID',messages:[{role:'user',content:'Explain how local AI can help my business.'}],stream:false},null,2);
-  const url=new URL(base+'/chat/completions');
+  const kind=model?.kind||'text';
+  const body=JSON.stringify(kind==='text'?{model:model?.id||'INSTALLED_MODEL_ID',messages:[{role:'user',content:'Explain how local AI can help my business.'}],stream:false}:{model:model.id,prompt:kind==='image'?'A cinematic photograph of a mountain lake at sunrise.':'A slow cinematic camera glide above a mountain lake at sunrise.',size:512,steps:kind==='image'?20:8,ratio:'landscape',response_format:'url'},null,2);
+  const url=new URL(base+(kind==='image'?'/images/generations':kind==='video'?'/videos/generations':'/chat/completions'));
   const curl=['curl '+url.href,'  -H "Authorization: Bearer '+key+'"','  -H "Content-Type: application/json"',"  -d '"+body+"'"].join(' '+String.fromCharCode(92)+'\n');
   return {model,models,curl,http:'POST '+url.pathname+' HTTP/1.1\nHost: '+url.host+'\nAuthorization: Bearer '+key+'\nContent-Type: application/json\nContent-Length: '+new TextEncoder().encode(body).length+'\n\n'+body};
 }
@@ -585,7 +604,7 @@ function setApiModelMenu(open,restoreFocus=false){
 }
 function updateApiModel(){
   const {model}=apiExamples();const toggle=root.querySelector('.api-model-toggle');
-  if(toggle&&model)toggle.innerHTML=modelLogo(model)+'<span>'+esc(model.name)+'</span>'+icons.chevron;
+  if(toggle&&model)toggle.innerHTML=apiModelLogo(model)+'<span>'+esc(model.name)+'</span>'+icons.chevron;
   root.querySelectorAll('.api-model-options [data-action]').forEach(option=>option.setAttribute('aria-selected',String(option.dataset.action==='api-model:'+model?.id)));
 }
 function setApiFormat(format,focus=false){
@@ -604,7 +623,7 @@ async function updateApiRequestContent(){
   panel.getAnimations().forEach(animation=>animation.cancel());body.getAnimations().forEach(animation=>animation.cancel());
   if(!reduced){await panel.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-3px)'}],{duration:90,easing:'ease-out',fill:'forwards'}).finished.catch(()=>{});}
   if(transition!==apiCodeTransition||!panel.isConnected)return;
-  const examples=apiExamples(apiCodeRevealed);panel.querySelector('code').textContent=examples[apiRequestFormat];panel.setAttribute('aria-labelledby','api-format-'+apiRequestFormat);
+  const examples=apiExamples(apiCodeRevealed);const guide=root.querySelector('#api-kind-guide');if(guide)guide.innerHTML=apiKindGuide(examples.model);panel.querySelector('code').textContent=examples[apiRequestFormat];panel.setAttribute('aria-labelledby','api-format-'+apiRequestFormat);
   const copy=root.querySelector('.api-code [data-action^="copy-api:"]');if(copy){copy.dataset.action='copy-api:'+apiRequestFormat;copy.setAttribute('aria-label','Copy '+(apiRequestFormat==='curl'?'cURL':'HTTP')+' request');}
   const height=body.getBoundingClientRect().height;
   panel.getAnimations().forEach(animation=>animation.cancel());
@@ -628,10 +647,10 @@ function apiPage(){
     +button('regenerate-api-key',icons.restart,'message-action','aria-label="Regenerate API key" title="Regenerate API key" '+(!apiInfo?.running||apiLoading?'disabled':''))+'</div></div><p>Keep your key private. Regenerating it replaces the key used by your integrations.</p></section>'
     +'<section class="api-availability" aria-label="API availability"><div><span class="api-availability-label"><i></i> Available while you are</span><h2>Keep Launcher open.<br>Let your models do the rest.</h2></div><div class="api-availability-details"><p><strong>Computer awake. Launcher running.</strong>Your computer powers every API response. The API is available while both are on.</p><p><strong>No manual model switching.</strong>Requests automatically load stopped models before generating a response.</p></div></section>'
     +(!apiInfo?.running?'<div class="api-service-note" role="status">'+esc(apiInfo?.error||(apiLoading?'Starting your local API…':'Your local API is not running.'))+button('retry-api','Retry','textbtn',apiLoading?'disabled':'')+'</div>':'<p class="api-status"><i></i> API running <code>'+esc(apiInfo.baseUrl)+'</code></p>')
-    +'<section class="api-documentation"><h2>Make your first request</h2><p>Choose a downloaded model. Your request updates with its ID and your API key.</p><div class="api-model-picker"><label>Model</label>'+button('toggle-api-model',(model?modelLogo(model)+'<span>'+esc(model.name)+'</span>':'<span>No models downloaded</span>')+icons.chevron,'api-model-toggle','aria-haspopup="listbox" aria-expanded="'+apiModelOpen+'" '+(!models.length?'disabled':''))
-    +'<div class="api-model-options" data-open="'+apiModelOpen+'" aria-hidden="'+!apiModelOpen+'" '+(apiModelOpen?'':'inert')+' role="listbox" aria-label="Installed models">'+models.map(item=>button('api-model:'+item.id,modelLogo(item)+'<span>'+esc(item.name)+'</span>','', 'role="option" aria-selected="'+(item.id===model?.id)+'"')).join('')+'</div></div>'
+    +'<section class="api-documentation"><h2>Make your first request</h2><p>Choose a downloaded model. Your request updates with its ID and your API key.</p><div class="api-model-picker"><label>Model</label>'+button('toggle-api-model',(model?apiModelLogo(model)+'<span>'+esc(model.name)+'</span>':'<span>No models downloaded</span>')+icons.chevron,'api-model-toggle','aria-haspopup="listbox" aria-expanded="'+apiModelOpen+'" '+(!models.length?'disabled':''))
+    +'<div class="api-model-options" data-open="'+apiModelOpen+'" aria-hidden="'+!apiModelOpen+'" '+(apiModelOpen?'':'inert')+' role="listbox" aria-label="Installed models">'+models.map(item=>button('api-model:'+item.id,apiModelLogo(item)+'<span>'+esc(item.name)+'</span><small class="api-model-kind">'+(item.kind==='image'?'Image':item.kind==='video'?'Video':'Text')+'</small>','', 'role="option" aria-selected="'+(item.id===model?.id)+'"')).join('')+'</div></div>'
     +(models.length?code():'<div class="api-empty"><p>Download a model to create your first request.</p>'+button('discover','Discover Models','btn secondary compact')+'</div>')
-    +'<div class="api-guide"><h3>How requests work</h3><ol><li>Send a POST request to <code>/v1/chat/completions</code> with your key in the Bearer authorization header.</li><li>Use an installed model ID and text messages. An optional first <code>system</code> message can set instructions.</li><li>Read the answer in <code>choices[0].message.content</code>. Thinking, when provided, is separate in <code>reasoning_content</code>.</li></ol><h3>Streaming and generation options</h3><p>Set <code>stream</code> to <code>true</code> for server-sent events ending in <code>[DONE]</code>. Optional settings: <code>max_tokens</code> (1–4096), <code>temperature</code> (0–2), and <code>top_p</code> (above 0, up to 1). Requests currently support text, without attachments or tool calls.</p><h3>List your models</h3><p>Use <code>GET '+esc(apiInfo?.baseUrl||'http://127.0.0.1:38473/v1')+'/models</code> with the same authorization header to list installed model IDs.</p><h3>Running locally</h3><p>This address works on this computer only. Access from another device requires a separate network setup. The API stops if Launcher closes or your computer sleeps. If another reply or system task is active, the API returns <code>409</code>; retry when it finishes. A regenerated key invalidates the old key.</p></div></section></div></main>';
+    +'<div class="api-guide"><div id="api-kind-guide">'+apiKindGuide(model)+'</div><h3>List your models</h3><p>Use <code>GET '+esc(apiInfo?.baseUrl||'http://127.0.0.1:38473/v1')+'/models</code> with the same authorization header. Each installed model includes its <code>type</code>: text, image or video.</p><h3>Running locally</h3><p>This address works on this computer only. Keep your computer awake and Launcher open. Requests load the selected model automatically, and media files remain on your computer. If another reply or system task is active, the API returns <code>409</code>; retry when it finishes. Media requests are cancelled if the client disconnects. A regenerated key invalidates the old key.</p></div></section></div></main>';
 }
 
 function filterPlugins() {
@@ -644,6 +663,7 @@ function filterPlugins() {
 }
 
 function workspace(){
+  if(page==='studio')return sidebar()+window.PowerBrixStudio.render();
   if(page==='chat')return sidebar()+chatArea();
   if(page==='plugins')return sidebar()+pluginsPage();
   if(page==='api')return sidebar()+apiPage();
@@ -651,6 +671,7 @@ function workspace(){
   return sidebar()+'<main class="workspace listing"><header class="workspace-header"><div><p class="eyebrow">Private workspace</p><h2>'+ (local?'My Models':'Discover Models')+'</h2></div><div class="listing-tools">'+(demo?button('preview-wait','Preview Tetris','btn secondary compact'):'')+button('scan',state.scan?'Analyzing…':'Analyze System','btn secondary compact',state.scan||busy||state.pull||!state.platformSupported||state.platform!==state.actual?'disabled':'')+'</div></header><div class="listing-content"><h1>'+(local?'Your <em>Local Models.</em>':'Find Your <em>Next Model.</em>')+'</h1><p>'+(local?'Models you have downloaded on the selected drive.':'Compare storage requirements and estimated performance, then pull a model to use it locally.')+'</p>'+(state.scan?'<p class="scan-note" role="status"><i class="spinner"></i><span id="scan-status">'+esc(state.scan)+'</span></p>':'')+(local?'':machine()+analysisNotice())+catalogPanel(state.models.filter(model=>local?model.local:model.runtime!=='fixture'))+'</div></main>';
 }
 function render(){
+  window.PowerBrixStudio.updateCatalog(state.creative);
   const editFocused=document.activeElement?.matches('[data-message-editor]');
   const editSelection=editFocused?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
   const focused=document.activeElement?.id==='prompt';
@@ -671,6 +692,7 @@ function render(){
     root.append(next.content);
     updateEngineStatus(state.engineStatus);
   } else root.innerHTML=page==='setup'?onboarding():workspace();
+  if(page==='studio')window.PowerBrixStudio.mount();
   if(page==='plugins') {
     filterPlugins();
     if(searchFocused) root.querySelector('#plugin-search').focus();
@@ -992,6 +1014,7 @@ root.addEventListener('click',async event=>{
     if(event.detail===0) root.querySelector(`.sidebar [data-action="${action}"]`)?.focus();
     return;
   }
+  if(action==='model-kind'){modelKind=value;catalogFilter={provider:'all',parameters:'all',sort:'speed'};catalogMenu=null;render();return;}
   if(action==='catalog-menu'){catalogMenu=catalogMenu===value?null:value;render();if(event.detail===0){const target=catalogMenu?root.querySelector('.catalog-filter-options:not([hidden]) [aria-selected="true"]'):root.querySelector('[data-action="catalog-menu:'+value+'"]');target?.focus({preventScroll:true});}return;}
   if(action==='catalog-filter'){catalogFilter[value]=el.dataset.filterValue;catalogMenu=null;render();root.querySelector('[data-action="catalog-menu:'+value+'"]')?.focus({preventScroll:true});return;}
   if(action==='catalog-reset'){catalogFilter={provider:'all',parameters:'all',sort:'speed'};catalogMenu=null;render();return;}
@@ -1284,7 +1307,7 @@ function updatePullProgress(value) {
   render();
 }
 api.onPull(updatePullProgress);
-api.state().then(async data=>{state=data;if(historyOn())readHistory();if(hasPlugin('projects'))projectList=await api.projects('list');page=demo?'models':state.onboarded&&state.report?.machine?'chat':'setup';render();}).catch(error=>{tell(error);root.textContent='PowerBrix Launcher could not load.';});
+api.state().then(async data=>{state=data;if(historyOn())readHistory();if(hasPlugin('projects'))projectList=await api.projects('list');page=demo?(new URLSearchParams(location.search).get('studio')==='1'?'studio':'models'):state.onboarded&&state.report?.machine?'chat':'setup';render();}).catch(error=>{tell(error);root.textContent='PowerBrix Launcher could not load.';});
 
 const skillDialog = document.querySelector('#skill-dialog');
 const skillForm = document.querySelector('#skill-form');
@@ -1343,3 +1366,6 @@ skillForm.addEventListener('submit',async event=>{
     skillError.textContent = error.message.replace(/^Error invoking remote method '[^']+': Error: /,'');
   } finally {saveButton.disabled = false;}
 });
+
+document.addEventListener('pbx-creative-changed',event=>{if(!state)return;state.creative=event.detail;if(['discover','models'].includes(page))render();});
+document.addEventListener('pbx-creative-job',event=>{const progress=document.querySelector('#discover-creative-progress');if(progress)progress.textContent=event.detail?.message||'Your local studio is ready.';});

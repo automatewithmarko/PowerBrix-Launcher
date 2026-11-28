@@ -1,0 +1,3 @@
+const fs=require('node:fs/promises');const os=require('node:os');const path=require('node:path');
+const {CreativeStudio}=require('../creative.cjs');const {createCreativeRuntime}=require('../creative-runtime.cjs');
+(async()=>{const root=await fs.mkdtemp(path.join(os.tmpdir(),'pbx-python-check-'));try{const studio=await new CreativeStudio(root,()=>{}).init();studio.abort=new AbortController();await createCreativeRuntime(studio);await studio.run(studio.python,['-c','import sys,venv; assert sys.version_info >= (3,10); print("Private Python runtime verified")']);}finally{await fs.rm(root,{recursive:true,force:true});}})().catch(error=>{console.error(error.message);process.exitCode=1;});
