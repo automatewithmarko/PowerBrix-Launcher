@@ -1,6 +1,6 @@
 {
   "name": "powerbrix-launcher",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "description": "PowerBrix local AI desktop app",
   "license": "SEE LICENSE IN LICENSE",
   "main": "main.cjs",
@@ -19,6 +19,7 @@
   "productName": "PowerBrix Launcher",
   "private": true,
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "mammoth": "1.13.0",
     "unpdf": "1.9.1"
   }

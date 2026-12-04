@@ -5,6 +5,7 @@
   {id:'projects',name:'Projects',icon:'projects',description:'Organize your work with shared local files, instructions, and multiple chats.'},
   {id:'microphone-typing',name:'Microphone Typing',icon:'mic',description:'Speak into your microphone and turn your words into a prompt.'},
   {id:'internet-search',name:'Internet Search',icon:'globe',description:'Find current information on the web and bring sources into your chat.'},
+  {id:'agents',name:'Agents',icon:'agents',description:'Create local AI agents with their own chats, long-term memory, browser tools, and scheduled tasks.'},
   {id:'api',name:'API',icon:'api',description:'Create an API for your local models.'},
  ];
  function resolveInstalledPlugins(existing,id){

@@ -22,6 +22,14 @@ PowerBrix Launcher is a desktop app for Apple Silicon Macs and Windows x64 PCs. 
 | <img src="docs/launcher-hardware.webp" alt="PowerBrix Launcher scan results with processor, memory, GPU, model drive, and model speed estimates" width="540"> | <img src="docs/launcher-chat.webp" alt="PowerBrix Launcher AI Chat showing a response from a locally installed Gemma model and the active model picker" width="540"> |
 | Compare the disk footprint and estimated generation speed before pulling a model. | Switch among installed models and chat without a hosted API once the engine and weights are installed. |
 
+## Agents and MCP connectors
+
+Install **Agents (Beta)** from Plugins to create local-model agents with their own chats, long-term memory, workspace, skills, scheduled tasks, and an embedded browser. Browser sessions support multiple tabs and a resizable panel beside chat.
+
+The MCP directory includes **62 provider presets** with original logos, search, categories, and supported browser sign-in or token entry. Providers’ account permissions, plans, and client-registration requirements apply. Remote and local custom MCP servers can also be connected. Tools work in chats and scheduled tasks, with approval settings per connector and credentials encrypted by the operating system. Schedules require the app to remain open and the computer awake.
+
+Read the [Agents guide](docs/agents.md), [MCP connector guide](docs/mcp-connectors.md), and [release notes](docs/releases/0.1.18.md).
+
 ## What SSD inference changes
 
 A mixture-of-experts (MoE) model routes each token through a subset of its experts. For selected GGUF models, PowerBrix Launcher streams the expert weights needed for each token from your SSD into bounded RAM or VRAM caches. The whole model doesn’t have to fit inside the GPU all at once.

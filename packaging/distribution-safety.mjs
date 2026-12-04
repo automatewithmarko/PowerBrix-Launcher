@@ -2,7 +2,7 @@ import {readFile, readdir, realpath, stat} from 'node:fs/promises';
 import path from 'node:path';
 
 const runtimeFiles = new Set([
-  'LICENSE','package.json','creative.cjs','creative-runtime.cjs','creative-worker.py','creative-catalog.json','api.cjs','attachments.cjs','catalog.json','device.cjs',
+  'LICENSE','window-chrome.cjs','mcp-presets.cjs','package.json','agents.cjs','mcp-connectors.cjs','agents-store.cjs','agents-browser.cjs','creative.cjs','creative-runtime.cjs','creative-worker.py','creative-catalog.json','api.cjs','attachments.cjs','catalog.json','device.cjs',
   'dictation.cjs','downloads.cjs','engine.cjs','inference.cjs','main.cjs',
   'model-layouts.json','preload.cjs','projects.cjs','updater.cjs','web-search.cjs',
   'install-update.ps1','install-update.sh',
@@ -16,7 +16,7 @@ export function privateDistributionPath(file) {
   return parts.some(part => privateDirectories.has(part.toLowerCase())) ||
     parts.some(part => /^\.env(?:\.|$)/i.test(part) || /^\.npmrc$/i.test(part) ||
       /\.(?:p8|p12|pfx|key|pem|keychain(?:-db)?|mobileprovision|provisionprofile|keystore|jks)$/i.test(part) ||
-      /^(?:local-api|settings)\.json$/i.test(part));
+      /^(?:local-api|settings|mcp-connections\.enc)\.json$/i.test(part));
 }
 
 export function ignoreApplicationPath(file) {

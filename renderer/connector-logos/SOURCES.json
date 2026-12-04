@@ -1,0 +1,361 @@
+{
+  "note": "Original provider site icons and the existing BooSend brand asset. Downloaded files are unchanged; no recoloring, filters, or vector edits. Brand marks belong to their respective owners.",
+  "logos": {
+    "boosend": {
+      "source": "Existing PowerBrix BooSend brand asset",
+      "file": "connector-logos/boosend.svg",
+      "sha256": "0754a913e7e8b508f97f36341c69cc122c9e2cd8fba8db4c1f0ba4844ee009fe"
+    },
+    "github": {
+      "source": "https://github.com/favicon.ico",
+      "file": "connector-logos/github-original.ico",
+      "sha256": "2ee43237d196100210f1786e7b73b57cd140f6013c072c70dbdffd9e9bc695f8"
+    },
+    "asana": {
+      "source": "https://asana.com/favicon.ico",
+      "file": "connector-logos/asana-original.ico",
+      "sha256": "7fdeccfd921c490c7c2bcb4d9c5d3fabaeaaba9d6be9fabac7336111b9f4aaf5"
+    },
+    "stripe": {
+      "source": "https://stripe.com/favicon.ico",
+      "file": "connector-logos/stripe-original.ico",
+      "sha256": "50630726cbd85299c64dbb510f051e5d70013abcd620fa2b23be82e618140150"
+    },
+    "linear": {
+      "source": "https://linear.app/favicon.ico",
+      "file": "connector-logos/linear-original.ico",
+      "sha256": "0e05c8b9f5a4a1b7ef3083d57df0184185e748978f93ca5bd94509280f0e918e"
+    },
+    "posthog": {
+      "source": "https://posthog.com/favicon.svg?v=b269535480be66be70f82b8086587ec6",
+      "file": "connector-logos/posthog-original.svg",
+      "sha256": "cbf86a6906501528909db3c8913f7b6ba289bca2d767039eb45e721b7ad909a7"
+    },
+    "vercel": {
+      "source": "https://assets.vercel.com/image/upload/q_auto/front/favicon/vercel/apple-touch-icon-57x57.png",
+      "file": "connector-logos/vercel-original.png",
+      "sha256": "00da22bd9619febf05bb8326b97c58a2ddcdeb50d1f3d5fdf344c075d06ac1f4"
+    },
+    "amplitude": {
+      "source": "https://amplitude.com/nextjs-public/favicon/apple-touch-icon.png",
+      "file": "connector-logos/amplitude-original.png",
+      "sha256": "baeef57da0019e2a25cfb8f033bc501d7660c2fc03acb8c88f0d3e61ddf373e6"
+    },
+    "webflow": {
+      "source": "https://cdn.prod.website-files.com/686294e263eb7e215bd232f7/686d53d0446d4237b2f38c5f_webclip.png",
+      "file": "connector-logos/webflow-original.png",
+      "sha256": "5530fa535b6f07cc3d5f41a0bb035b617f24d90a02144d2a1a69644c19481367"
+    },
+    "huggingface": {
+      "source": "https://huggingface.co/favicon.ico",
+      "file": "connector-logos/huggingface-original.ico",
+      "sha256": "7266292a5073388702cfca169d26766460cb90ba978bacc95c914ad7a5c611cb"
+    },
+    "context7": {
+      "source": "https://context7.com/favicon.ico",
+      "file": "connector-logos/context7-original.png",
+      "sha256": "5d42a0cad320600ee0ebb805065f212a81a257895e9dc39687b7958602ea4f70"
+    },
+    "resend": {
+      "source": "https://resend.com/static/favicons/favicon-marketing@57x57.png?v=1",
+      "file": "connector-logos/resend-original.png",
+      "sha256": "62499429f8b0a19d6cb061d29ccf7b8e5cd06e8e96eec1490eef61d1a744f7a1"
+    },
+    "netlify": {
+      "source": "https://www.netlify.com/favicon/v2/favicon.ico",
+      "file": "connector-logos/netlify-original.ico",
+      "sha256": "fe59cf8ac9690f0fb7e83812d794831aeb46f21967a2831d853db7cfccbd6b38"
+    },
+    "mixpanel": {
+      "source": "https://framerusercontent.com/images/LQGlUOsWA5MZ1jvvodsRAoGkNw.svg",
+      "file": "connector-logos/mixpanel-original.svg",
+      "sha256": "967accd1f352e1056a4af79627190fe70515dc4ce93825f18b05f4e18ebb2ed2"
+    },
+    "zapier": {
+      "source": "https://zapier.com/favicon.ico",
+      "file": "connector-logos/zapier-original.ico",
+      "sha256": "733fdd5c9e5b3020cbae07b0f9f6b0e21653b4975b400f8fe230c2a4e10f931a"
+    },
+    "apify": {
+      "source": "https://apify.com/icon6.png?icon6.1r9xiq457m6rl.png?dpl=87f1770709",
+      "file": "connector-logos/apify-original.png",
+      "sha256": "b297b6c0eb7d944d7a320a9e06dcdb25449207e73fbb7f55b1dcad0a07090639"
+    },
+    "canva": {
+      "source": "canva.com official site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://canva.com&size=128",
+      "file": "connector-logos/canva-original.jpg",
+      "sha256": "89e47d33adbb2f53253cfba659ef6d444bee1c49753fc63f13a33afa8ebfb089"
+    },
+    "intercom": {
+      "source": "intercom.com official site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://intercom.com&size=128",
+      "file": "connector-logos/intercom-original.png",
+      "sha256": "3a929e73b0be20a45cf3f522bf51b9339170ae6c02b4825eee683b34898715c7"
+    },
+    "hubspot": {
+      "source": "hubspot.com official site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://hubspot.com&size=128",
+      "file": "connector-logos/hubspot-original.png",
+      "sha256": "2c5b168e3a9b0a6f34f47a13ab6b3fce7491017f8fe0a09cdc4dc65db2516852"
+    },
+    "notion": {
+      "source": "notion.so official site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://notion.so&size=128",
+      "file": "connector-logos/notion-original.png",
+      "sha256": "1ed28dcaed4e4c326206e7fc8e552bb473c84762bff6999194c13328c8637c06"
+    },
+    "monday": {
+      "source": "monday.com official site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://monday.com&size=128",
+      "file": "connector-logos/monday-original.png",
+      "sha256": "8ca03d4a0403f8992654bc84d06c4ee44d678061fc0f2e1ee68357b2adeca29c"
+    },
+    "clickup": {
+      "source": "clickup.com official site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://clickup.com&size=128",
+      "file": "connector-logos/clickup-original.png",
+      "sha256": "0f83361640c673a7e46987de1e6915fe9c1b2c070a8f098a9a8da02e1daf7d08"
+    },
+    "todoist": {
+      "source": "todoist.com official site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://todoist.com&size=128",
+      "file": "connector-logos/todoist-original.png",
+      "sha256": "628d80986fbd05699756cf7083cc2fd743f74a06a237d719ac7130a129df1f6a"
+    },
+    "figma": {
+      "source": "figma.com official site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://figma.com&size=128",
+      "file": "connector-logos/figma-original.png",
+      "sha256": "f072e59a9c0fc36b5005ed541c0eb7d2f94ad9f3ef8204f8fe62f55cd01eaa98"
+    },
+    "supabase": {
+      "source": "supabase.com official site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://supabase.com&size=128",
+      "file": "connector-logos/supabase-original.png",
+      "sha256": "abbb031c79cc6de0038e4a8417df0fc6959d912ecc8d148a09e776e554c052a6"
+    },
+    "atlassian": {
+      "source": "atlassian.com official site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://atlassian.com&size=128",
+      "file": "connector-logos/atlassian-original.png",
+      "sha256": "9f049b383d89575326e520ca432814561417fe7fecc196f2d15ff4acf2fb3857"
+    },
+    "elevenlabs": {
+      "source": "elevenlabs.io official site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://elevenlabs.io&size=128",
+      "file": "connector-logos/elevenlabs-original.png",
+      "sha256": "199f98823d466cb217323e29a4caca4e5d7b346ed564902b27f96e1c2bd92ebc"
+    },
+    "sentry": {
+      "source": "sentry.io official site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://sentry.io&size=128",
+      "file": "connector-logos/sentry-original.png",
+      "sha256": "34860979d391b4091ac1ae4d01b26f89861a0d64be28e9980343673b621fac5b"
+    },
+    "neon": {
+      "source": "neon.com official site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://neon.com&size=128",
+      "file": "connector-logos/neon-original.png",
+      "sha256": "97abc76098aa8e0151fa6f55c2cf61cbcfa47d7245bfb6c04f25afe5ac5405f0"
+    },
+    "prisma": {
+      "source": "prisma.io official site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://prisma.io&size=128",
+      "file": "connector-logos/prisma-original.png",
+      "sha256": "8a3b8a56178c575a0de7c1eabd1306f0fd015d3fb7b3880ac39adf61acaf6b6c"
+    },
+    "cloudflare": {
+      "source": "cloudflare.com official site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://cloudflare.com&size=128",
+      "file": "connector-logos/cloudflare-original.png",
+      "sha256": "9cd748335f60c87cf5b70e53a76869162f908a906dc4043947516f063b27d2c3"
+    },
+    "airtable": {
+      "source": "airtable.com official site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://airtable.com&size=128",
+      "file": "connector-logos/airtable-original.png",
+      "sha256": "fea590e0aa24228a83a6845a8bb8ebda1b24e4e24ce311a573a79983a5e5efee"
+    },
+    "dropbox": {
+      "source": "dropbox.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://dropbox.com&size=128",
+      "file": "connector-logos/dropbox-original.png",
+      "sha256": "ad716eb686f02bcfab436066fd3c8a5b44a7d09b56c588be9d8953425958c5df"
+    },
+    "granola": {
+      "source": "granola.ai original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://granola.ai&size=128",
+      "file": "connector-logos/granola-original.png",
+      "sha256": "f312f44fa479419f89022ed3966761572b224acdd90dcf16b8f5b5d4f4a3d197"
+    },
+    "box": {
+      "source": "box.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://box.com&size=128",
+      "file": "connector-logos/box-original.png",
+      "sha256": "d25281c17f1cff62e2586475cce4ad436a81ce19c976dcd09da112a1d1eb43f3"
+    },
+    "fireflies": {
+      "source": "fireflies.ai original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://fireflies.ai&size=128",
+      "file": "connector-logos/fireflies-original.png",
+      "sha256": "35d93a3f4bb2a0882ea55a13099b2ce86e03e05f941c8b5be1fb2811c5049d57"
+    },
+    "miro": {
+      "source": "miro.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://miro.com&size=128",
+      "file": "connector-logos/miro-original.png",
+      "sha256": "aa2aae9b68c10cfb9a4c11bde599b10501a78e1656907c2a93aecfafe2541f91"
+    },
+    "gitlab": {
+      "source": "gitlab.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://gitlab.com&size=128",
+      "file": "connector-logos/gitlab-original.png",
+      "sha256": "85e85e66a46a1df46bd442782daf43567e5ce548103646c9ea5a7c4c953e9418"
+    },
+    "close": {
+      "source": "close.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://close.com&size=128",
+      "file": "connector-logos/close-original.png",
+      "sha256": "ca440c0e50866cdd7bbe9038c9a1ed652481d6abbe5db4f655052f0d258c23b4"
+    },
+    "attio": {
+      "source": "attio.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://attio.com&size=128",
+      "file": "connector-logos/attio-original.png",
+      "sha256": "a3c1677d1d7622c0223ea94b8def3fe38c2931e6c7c915ef199948fcc67fcfda"
+    },
+    "clerk": {
+      "source": "clerk.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://clerk.com&size=128",
+      "file": "connector-logos/clerk-original.png",
+      "sha256": "cdcd9f7474dcd03bde7aebdffe5565dd1ce7ea4ad6a8430b7ba8624321a07bcf"
+    },
+    "sanity": {
+      "source": "sanity.io original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://sanity.io&size=128",
+      "file": "connector-logos/sanity-original.png",
+      "sha256": "10f73fa3df9132df4b74a24f008089064b50889fb56101e17605b8df4e706604"
+    },
+    "fathom": {
+      "source": "fathom.ai original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://fathom.ai&size=128",
+      "file": "connector-logos/fathom-original.png",
+      "sha256": "cfeb506566b97664284432863410b53beae17587eebdd96b6d029893d522a5f5"
+    },
+    "paypal": {
+      "source": "paypal.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://paypal.com&size=128",
+      "file": "connector-logos/paypal-original.png",
+      "sha256": "e3850303cebe7f8a89ae58c425ff67407eda65e58e157d0ef40109caa24caa60"
+    },
+    "firecrawl": {
+      "source": "firecrawl.dev original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://firecrawl.dev&size=128",
+      "file": "connector-logos/firecrawl-original.png",
+      "sha256": "841e23c695df3ea5282cf07ac51aaba70401f4b74af000ea70ff549b47b2693c"
+    },
+    "exa": {
+      "source": "exa.ai original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://exa.ai&size=128",
+      "file": "connector-logos/exa-original.png",
+      "sha256": "0e7591bc8aa486fb85888732714c80658bfc022447e2fc3a18831bf6d088b4de"
+    },
+    "render": {
+      "source": "render.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://render.com&size=128",
+      "file": "connector-logos/render-original.png",
+      "sha256": "e5260ad42d477073a50c7a1826df66182c6552ca102689a9afbabfd688dc9a7f"
+    },
+    "deepwiki": {
+      "source": "deepwiki.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://deepwiki.com&size=128",
+      "file": "connector-logos/deepwiki-original.png",
+      "sha256": "120e35afbfe02cf52f0d00dbd9bbfa3f4b20404236378b77067f14567066fd35"
+    },
+    "perplexity": {
+      "source": "perplexity.ai original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://perplexity.ai&size=128",
+      "file": "connector-logos/perplexity-original.png",
+      "sha256": "1154a99c21d0b9da491064ceeaa02941ec8721d0f4ac630e51add2a72aaca8fb"
+    },
+    "ahrefs": {
+      "source": "ahrefs.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://ahrefs.com&size=128",
+      "file": "connector-logos/ahrefs-original.png",
+      "sha256": "f6944da745450ea2a6f0541fe385ac75b81ddd924e31a7a8cb8f86146a93b92b"
+    },
+    "tavily": {
+      "source": "tavily.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://tavily.com&size=128",
+      "file": "connector-logos/tavily-original.png",
+      "sha256": "5b02f222f8afbe114b9068137f76984d23df761f94fa802988b86681cd845cc0"
+    },
+    "make": {
+      "source": "make.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://make.com&size=128",
+      "file": "connector-logos/make-original.png",
+      "sha256": "b9c63852a2084b11a658babb941327589b59bb378560cc9f67f9dded4aa259bd"
+    },
+    "socket": {
+      "source": "socket.dev original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://socket.dev&size=128",
+      "file": "connector-logos/socket-original.png",
+      "sha256": "ec331c1a0e53efd27181a84aa1d7d1455d9b5a50e9b1ca48b65a581905a99d56"
+    },
+    "contentful": {
+      "source": "contentful.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://contentful.com&size=128",
+      "file": "connector-logos/contentful-original.png",
+      "sha256": "68796293e2b9e61ba465447a5bded4c19e8568b1383e69224be683067d2371e6"
+    },
+    "wordpress": {
+      "source": "wordpress.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://wordpress.com&size=128",
+      "file": "connector-logos/wordpress-original.png",
+      "sha256": "d96107a927067efeaac9417b9a16d020c8a3d750899c38ce8f225dd72ed6c2bc"
+    },
+    "brevo": {
+      "source": "brevo.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://brevo.com&size=128",
+      "file": "connector-logos/brevo-original.png",
+      "sha256": "56336aa12caad21dd8552c1772ae4c0622ec2b6c39f6345ba42d25590880e059"
+    },
+    "semrush": {
+      "source": "semrush.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://semrush.com&size=128",
+      "file": "connector-logos/semrush-original.png",
+      "sha256": "9afe58cae35bab3c3f33ee2852ab763a64ddff30172e3dab8be409dcd4a3312e"
+    },
+    "jina": {
+      "source": "jina.ai original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://jina.ai&size=128",
+      "file": "connector-logos/jina-original.png",
+      "sha256": "35e00e48f2a3bcf383c6fb6b633f99f5ad74d933f240c3f37aba08aab937a2e6"
+    },
+    "spline": {
+      "source": "spline.design original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://spline.design&size=128",
+      "file": "connector-logos/spline-original.png",
+      "sha256": "8e5dbc359da08aa16b6ce2f27bfbc2c18165f7b9be3168a4e63cfbec0e578f21"
+    },
+    "dovetail": {
+      "source": "dovetail.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://dovetail.com&size=128",
+      "file": "connector-logos/dovetail-original.png",
+      "sha256": "251fc226cd58c371c1a4f5dbc6a5f477881a3e61672c56834e2f5b4df14a8310"
+    },
+    "slack": {
+      "source": "slack.com original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://slack.com&size=128",
+      "file": "connector-logos/slack-original.png",
+      "sha256": "9969989446edc2d8136e1d518a9a1dca46b6777f4b3172ec0800cc8edcce5fe0"
+    },
+    "read": {
+      "source": "read.ai original site icon, retrieved unchanged through Google favicon cache",
+      "retrievedFrom": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://read.ai&size=128",
+      "file": "connector-logos/read-original.png",
+      "sha256": "302514768e708a099758068762ba7b27f1e30ad9b95deac8aed709aee8828862"
+    }
+  }
+}

@@ -506,3 +506,8 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr)}
 .chat{--chat-font-size:14px}.chat .message,.chat .model-reasoning,.chat .model-reasoning .reasoning-text{font-size:var(--chat-font-size)}.regular-chats{min-height:85px;padding:1px 0 12px;border-radius:9px}.chat-history .history-item[draggable=true]{cursor:grab}.chat-history .history-item.chat-dragging{opacity:.35}.project-tree-item.chat-drop-over>.project-tree-row,.regular-chats.chat-drop-over{background:#b89bdd21;outline:1px solid #c8a6f273;outline-offset:2px}.chat-history.is-dragging .regular-chats:after{content:'Drop here to move to Chats';display:block;padding:11px 7px 3px;color:#bba3d2;font-size:10px}.chat-history.is-dragging .project-tree-actions{pointer-events:none}
 
 .api-model-kind{margin-left:auto;padding-left:12px;color:#a58ab8;font-size:10px}.api-model-options button .model-logo{object-fit:contain}
+
+/* Keep every page's controls inside its own layer beneath the expanding app rail. */
+#app.desk{isolation:isolate}
+#app.desk>.workspace{position:relative;z-index:0;isolation:isolate}
+#app.desk>.sidebar{z-index:10;isolation:isolate}

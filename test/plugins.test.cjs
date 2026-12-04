@@ -1,6 +1,6 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const {plugins,resolveInstalledPlugins}=require('../renderer/plugin-catalog.js');
-test('plugin display order is chat history, skills, projects, microphone, search and API',()=>{
- assert.deepEqual(plugins.map(p=>p.id),['chat-history','skills','projects','microphone-typing','internet-search','api']);
+test('plugin display order is chat history, skills, projects, microphone, search, Agents and API',()=>{
+ assert.deepEqual(plugins.map(p=>p.id),['chat-history','skills','projects','microphone-typing','internet-search','agents','api']);
 });
 test('Skills and Projects install Chat History automatically and preserve existing plugin choices',()=>{
  for(const id of ['skills','projects']){

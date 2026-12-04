@@ -17,6 +17,8 @@ const {searchWeb,safeUrl}=require('./web-search.cjs');
 const {resolveInstalledPlugins}=require('./renderer/plugin-catalog.js');
 const {ProjectStore}=require('./projects.cjs');
 const {LocalApi,ApiError}=require('./api.cjs');
+const {AgentService}=require('./agents.cjs');
+const {AgentBrowser}=require('./agents-browser.cjs');
 
 const demo = !app.isPackaged && process.env.POWERBRIX_DEMO === '1';
 app.setName(demo ? 'PowerBrix Launcher Demo' : 'PowerBrix Launcher');
@@ -41,6 +43,7 @@ const platformSupported=process.platform==='darwin'&&process.arch==='arm64'||pro
 const fixture=!app.isPackaged&&process.env.POWERBRIX_FIXTURE_MODEL;
 const fixtureModel={id:'dev-fixture',name:'Development fixture',runtime:'fixture',local:true};
 let window,settings,scan,pull,chat,writes=Promise.resolve(),enginePromise;
+let agents;
 let dictation,engineTask,engineTarget,modelMutation=false,localApi,apiStartPromise,apiFailure=null;
 const notify=(topic,data)=>{if(window&&!window.isDestroyed())window.webContents.send('pbx:'+topic,data);};
 const attachments=new Map();
@@ -80,7 +83,7 @@ async function rememberSpeed(model,result){
   samples[model.id]={signature,samples:[...(old?.signature===signature?old.samples:[]),{tokens:metrics.generatedTokens,ms:metrics.generationMs}].slice(-5)};
   await save();
 }
-const pluginIds = ['chat-history', 'microphone-typing', 'skills', 'internet-search', 'api', 'projects'];
+const pluginIds = ['chat-history', 'microphone-typing', 'skills', 'internet-search', 'api', 'projects', 'agents'];
 const skillList = () => settings.skills.map(({id,name,enabled}) => ({id,name,enabled}));
 const checkpoint=(model,file)=>path.join(settings.directory,model.id,file.path);
 const installed=async model=>Boolean(settings.installed[model.id]?.[settings.directory]&&
@@ -193,6 +196,22 @@ app.whenReady().then(async()=>{
   if(JSON.stringify(settings.plugins)!==previousPlugins)await save();
   if (!Array.isArray(settings.skills)) settings.skills = [];
   await fs.mkdir(settings.directory,{recursive:true,mode:0o700});
+  const agentBrowser=new AgentBrowser({WebContentsView:require('electron').WebContentsView,session:require('electron').session},{host:()=>window,notify:data=>notify('agents',data)});
+  agents=new AgentService(root,{
+    enabled:()=>settings.plugins.includes('agents'),
+    mcpVault:{available:()=>require('electron').safeStorage.isEncryptionAvailable()&&(process.platform!=='linux'||require('electron').safeStorage.getSelectedStorageBackend?.()!=='basic_text'),encrypt:value=>require('electron').safeStorage.encryptString(value).toString('base64'),decrypt:value=>require('electron').safeStorage.decryptString(Buffer.from(value,'base64'))},
+    openAuthorization:async value=>{const url=new URL(value);if(url.protocol!=='https:')throw Error('Use a secure sign-in URL.');await shell.openExternal(url.href);},
+
+    models:async()=>{const local=[];for(const m of catalog)if(await installed(m))local.push({id:m.id,name:m.name,vendor:m.vendor});if(fixture)local.push({id:fixtureModel.id,name:fixtureModel.name,vendor:'PowerBrix'});return local;},
+    skills:()=>settings.skills,
+    notify:data=>notify('agents',data),browser:agentBrowser,onApproval:()=>{if(window&&!window.isDestroyed()){window.show();window.focus();}},
+    openWorkspace:directory=>shell.openPath(directory),
+    acquire:async signal=>{while(chat||scan||engineTask||modelMutation||studio.job?.action==='generate'){await require('node:timers/promises').setTimeout(300,undefined,{signal});}signal.throwIfAborted();const task={stop:new AbortController()};task.stop.signal.addEventListener('abort',()=>agents.current?.controller.abort(),{once:true});engineTask=task;return async()=>{await runtime.stop();if(engineTask===task)engineTask=null;};},
+    start:async(id,signal,progress)=>{const model=id===fixtureModel.id&&fixture?fixtureModel:catalog.find(m=>m.id===id);if(!model||model!==fixtureModel&&!await installed(model))throw Error('Download this agent’s model in Discover Models first.');await startModel(model,signal,progress);},
+    turn:(messages,tools,signal)=>runtime.agentTurn(messages,tools,signal),
+  });
+  await agents.init();
+  action('agents',(operation,input)=>{if(!settings.plugins.includes('agents'))throw Error('Install Agents first.');return agents.operation(operation,input);});
   action('state',snapshot);
   action('projects',async(operation,input={})=>{
     if(!settings.plugins.includes('projects'))throw Error('Install Projects first.');
@@ -488,9 +507,13 @@ app.whenReady().then(async()=>{
     } finally{chat=null;}
   });
   action('stop',()=>{chat?.abort();});
-  window=new BrowserWindow({width:1270,height:880,minWidth:600,minHeight:480,backgroundColor:'#14101f',autoHideMenuBar:true,
+  action('windowState',()=>({...require('./window-chrome.cjs').windowState(window),demo}));
+  action('windowControl',command=>require('./window-chrome.cjs').controlWindow(window,command));
+  window=new BrowserWindow({frame:false,roundedCorners:true,width:1270,height:880,minWidth:600,minHeight:480,backgroundColor:'#14101f',autoHideMenuBar:true,
     icon:path.join(__dirname,'assets','icon.png'),
     webPreferences:{preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true}});
+  window.on('closed',()=>app.quit());
+  for(const event of ['maximize','unmaximize','enter-full-screen','leave-full-screen','focus','blur'])window.on(event,()=>{if(!window.isDestroyed()&&!window.webContents.isDestroyed())window.webContents.send('pbx:window',require('./window-chrome.cjs').windowState(window));});
   window.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   window.webContents.on('will-navigate',event=>event.preventDefault());
   window.webContents.session.setPermissionCheckHandler((contents, permission, _origin, details) =>
@@ -518,7 +541,7 @@ app.on('before-quit',event=>{
   if(quitting)return;
   quitting=true;
   studio.cancel();updateAbort.abort();pull?.stop.abort();scan?.stop.abort();chat?.abort();dictation?.abort();engineTask?.stop.abort();
-  Promise.allSettled([runtime.stop(),localApi?.close(),writes,projects.writes]).finally(()=>{
+  Promise.allSettled([agents?.close(),runtime.stop(),localApi?.close(),writes,projects.writes]).finally(()=>{
     shutdownComplete=true;
     app.quit();
   });

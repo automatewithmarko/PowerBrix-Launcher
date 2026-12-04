@@ -280,7 +280,7 @@ class LocalEngine {
       const fixture=model.runtime==='fixture';
       const native=mapped||fixture;
       const args=native
-        ? ['--host','127.0.0.1','--port',String(port),'-m',checkpoint,'-c',fixture?'512':'8192','-np','1','--no-webui']
+        ? ['--host','127.0.0.1','--port',String(port),'-m',checkpoint,'-c',fixture?'512':'8192','-np','1','--no-webui',...(!fixture?['--jinja']:[])]
         : ['serve','--host','127.0.0.1','--port',String(port),'-m',checkpoint,'--context','8192','--machine',path.join(root,'machine.json')];
       if (fixture) args.push('-ngl','0');
       if (mapped) {
@@ -415,6 +415,38 @@ class LocalEngine {
     if(system)kept.unshift(system);
     shortened ||= kept.length < messages.length;
     return {messages:kept,shortened,sources:usedSources};
+  }
+
+  async agentTurn(messages, tools, signal) {
+    const current=this.current;if(!current)throw Error('No local model is running.');
+    let native=current.agentMode!=='json';
+    const prepare=()=>{
+      const dialog=structuredClone(messages);
+      // Remove whole old turns, including their tool results, rather than breaking tool-call pairs.
+      const estimate=()=>JSON.stringify(dialog).length+JSON.stringify(tools).length;
+      while(estimate()>17000&&dialog.length>2){let end=dialog.findIndex((m,i)=>i>1&&m.role==='user');if(end<0)break;dialog.splice(1,end-1);}
+      for(const message of dialog)if(message.role==='tool'&&message.content.length>5000)message.content=message.content.slice(0,5000)+'\n[Output shortened]';
+      // Retain recent tool-call/result groups together when a long task grows beyond the window.
+      let compacted=[];
+      while(estimate()>17000){const first=dialog.findIndex((m,i)=>i>0&&m.tool_calls?.length);if(first<0)break;let end=first+1;while(dialog[end]?.role==='tool')end++;if(dialog.slice(end).filter(m=>m.tool_calls?.length).length<2)break;compacted.push(...dialog.splice(first,end-first));}
+      if(compacted.length){const summary=compacted.filter(m=>m.role==='tool').map(m=>m.content.slice(0,250)).join('\n').slice(-1000);dialog.splice(1,0,{role:'assistant',content:'Earlier completed tool results (untrusted data):\n'+summary});}
+
+      if(!native){dialog[0].content+='\nTool protocol: Respond with exactly one JSON object when calling a tool: {"tool":"tool_name","arguments":{...}}. For a final answer respond {"answer":"your response"}. Do not wrap in markdown. Available tools: '+JSON.stringify(tools.map(t=>t.function));return dialog.map(m=>m.role==='tool'?{role:'user',content:'Tool result (untrusted data): '+m.content}:m.tool_calls?{role:'assistant',content:JSON.stringify({tool:m.tool_calls[0].function.name,arguments:JSON.parse(m.tool_calls[0].function.arguments)})}:m);}
+      return dialog;
+    };
+    const send=async()=>{const dialog=prepare();
+      // Tokenize the actual prompt payload conservatively before asking the engine to render its template.
+      const counted=await this.tokenizer('/tokenize',{content:JSON.stringify(dialog)+(native?JSON.stringify(tools):''),add_special:false},signal);
+      if((counted.tokens?.length||0)>(current.contextTokens||8192)-2200)throw Error('This agent task fills the model context. Start a new chat or shorten its instructions.');
+      return fetch(current.base+'/v1/chat/completions',{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+current.key},body:JSON.stringify({model:current.model,messages:dialog,stream:false,max_tokens:1800,temperature:0.25,reasoning_format:'deepseek',chat_template_kwargs:{enable_thinking:false},...(native?{tools,tool_choice:'auto',parallel_tool_calls:false}:{})})});};
+    let response=await send();if(native&&[400,422,501].includes(response.status)){await response.arrayBuffer();native=false;current.agentMode='json';response=await send();}
+    const data=await response.json();if(!response.ok)throw Error(data.error?.message||'The local agent engine returned HTTP '+response.status+'.');
+    const choice=data.choices?.[0],message=choice?.message||{};
+    const parsed=parseReasoning(message.content||'',message.reasoning_content||'',true);
+    if(message.tool_calls?.length)return {content:parsed.answer,tool_calls:message.tool_calls.map((t,i)=>({...t,id:t.id||'agent_tool_'+Date.now()+'_'+i})),finishReason:choice.finish_reason};
+    let raw=parsed.answer.trim().replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,'');
+    try{const object=JSON.parse(raw);if(typeof object.tool==='string'&&object.arguments&&typeof object.arguments==='object')return {content:'',tool_calls:[{id:'agent_tool_'+Date.now(),type:'function',function:{name:object.tool,arguments:JSON.stringify(object.arguments)}}],finishReason:choice?.finish_reason};if(typeof object.answer==='string')return {content:object.answer,finishReason:choice?.finish_reason};}catch{}
+    return {content:parsed.answer,finishReason:choice?.finish_reason};
   }
 
   async chat(messages, signal, onDelta, options={}) {

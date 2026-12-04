@@ -137,5 +137,8 @@ jobs:
           else
             gh release create "v$VERSION" --target "$GITHUB_SHA" --title "$name" --notes "$name" --draft
           fi
+          if [ -f "docs/releases/$VERSION.md" ]; then
+            gh release edit "v$VERSION" --notes-file "docs/releases/$VERSION.md"
+          fi
           gh release upload "v$VERSION" new-update.json release/* --clobber
           gh release edit "v$VERSION" --draft=false --latest

@@ -20,6 +20,8 @@ let apiInfo=null,apiModelId=null,apiModelOpen=false,apiLoading=false,apiRequestF
 let apiCodeTransition=0;
 let apiKeyRevealed=false,apiCodeRevealed=false;
 let modelKind='all';
+let libraryDeviceOpen=false;
+document.addEventListener('toggle',event=>{if(event.target.id==='library-device')libraryDeviceOpen=event.target.open;},true);
 let catalogFilter={provider:'all',parameters:'all',sort:'speed'},catalogMenu=null;
 let modelMenuOpen = false;
 let skillsMenuOpen = false;
@@ -39,6 +41,9 @@ if(!Array.isArray(turns))turns=[];
 turns=turns.map(normalizeReasoning);
 const icon=(d)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
 const icons={
+  download:icon('M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5'),
+  pause:icon('M8 5v14M16 5v14'),
+  agents:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8M12 4V2M5 8h14v11H5zM8 12h.01M16 12h.01M9 16h6M2 11v5M22 11v5"/></svg>`,
   studio:icon('M12 2l2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7L12 2Z'),
   images:icon('M3 3h18v18H3V3Zm0 13 5-5 4 4 3-3 6 6M16 7h.01'),
   videos:icon('M3 5h13v14H3V5Zm13 5 5-3v10l-5-3'),
@@ -182,6 +187,20 @@ function modelRows(rows){
     return '<article class="model-row" data-model-id="'+esc(model.id)+'"><span class="tile model-mark" aria-hidden="true">'+modelLogo(model)+'</span><div class="model-body"><h3>'+esc(model.name)+variant+'</h3><p>'+[window.PowerBrixCatalog.sizeLabel(model)?window.PowerBrixCatalog.sizeLabel(model)+' params':null,model.quantization,model.bytes?gb(model.bytes):null].filter(Boolean).map(esc).join(' <span>·</span> ')+'</p><small data-download-status>'+esc(download?'Downloading · '+percent+'% · File '+download.file+'/'+download.files:model.fit||'Installed')+'</small>'+(download?'<progress max="100" value="'+percent+'" aria-label="Download progress"></progress>':'')+'</div><div class="rate '+rateClass+'" title="'+esc(model.detail||'')+'">'+(model.speed!=null?'<strong>'+speed(model.speed)+' <span>TOK/S</span></strong><small>'+esc(model.source)+'</small>':model.local?'':'<small>Speed unavailable</small>')+'</div>'+action+'</article>';
   }).join('');
 }
+function libraryModelCards(rows){
+ return '<div class="library-model-grid">'+rows.map(model=>{
+  const download=state.pull?.id===model.id?state.pull:null;
+  const percent=download?.total?Math.max(0,Math.min(100,Math.floor(download.loaded/download.total*100))):0;
+  const size=window.PowerBrixCatalog.sizeLabel(model);
+  const specs=[['Parameters',size||'—'],['Quantization',model.quantization||'Default'],['Download',model.bytes?gb(model.bytes):'—']];
+  const available=model.local||model.pullable;
+  const label=window.PowerBrixCatalog.downloadLabel(model);
+  const action=model.local?'<div class="model-actions">'+button('use:'+model.id,icons.chat+'<span>Use in Chat</span>','btn compact library-download-button')+(page==='models'?button('uninstall:'+model.id,icons.trash,'btn compact library-uninstall','aria-label="Uninstall '+esc(model.name)+'" title="Uninstall model" '+(thinking||modelActionBusy||state.scan||state.pull?'disabled':'')):'')+'</div>':download?button('pause',icons.pause+'<span>Pause download</span>','btn compact library-download-button library-pause'):button('pull:'+model.id,(available?icons.download:'')+'<span>'+esc(label==='Pull'?'Download':label)+'</span>','btn compact library-download-button',!model.pullable||state.pull||busy||state.scan?'disabled':'');
+  const status=download?'Downloading to your computer':model.local?'Downloaded':model.fit||'Ready to download';
+  return '<article class="model-row library-model-card '+(download?'is-downloading ':model.local?'is-installed ':!available?'is-unavailable ':'')+'" data-model-id="'+esc(model.id)+'"><div class="library-card-top"><span class="library-provider"><span class="library-provider-mark">'+modelLogo(model)+'</span><span>'+esc(model.vendor||'Local AI')+'</span></span><div class="rate '+(model.speed>=10?'rate-good':model.speed>=1?'rate-mid':'rate-low')+'" title="'+esc(model.detail||'Estimated text generation speed on this device')+'">'+(model.speed!=null?'<strong>'+speed(model.speed)+'<span>tok/s</span></strong><small>'+esc(model.source||'Estimated speed')+'</small>':'<small>Speed unavailable</small>')+'</div></div><div class="model-body"><h3>'+esc(model.name)+'</h3>'+(model.variant?'<span class="model-variant">'+esc(model.variant)+'</span>':'')+'</div><dl class="library-model-specs">'+specs.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl><div class="library-card-footer"><span class="library-availability"><i></i><span '+(!download?'data-download-status':'')+'>'+esc(status)+'</span></span>'+action+'</div>'+(download?'<div class="library-download-progress"><span data-download-status>'+esc('Downloading · '+percent+'% · File '+download.file+'/'+download.files)+'</span><progress max="100" value="'+percent+'" aria-label="Downloading '+esc(model.name)+'"></progress></div>':'')+'</article>';
+ }).join('')+'</div>';
+}
+function libraryMachine(){const m=state.report?.machine;if(!m)return '';return '<details id="library-device" class="library-device" '+(libraryDeviceOpen?'open':'')+'><summary><span class="library-device-symbol">'+icons.chip+'</span><span class="library-device-name"><small>Your computer</small><strong>'+esc(m.cpu||osLabels[state.platform])+'</strong></span><span class="library-device-memory">'+esc(gb(m.memory_bytes))+' memory</span><span class="library-device-toggle">Specifications '+icons.chevron+'</span></summary>'+machine()+'</details>';}
 function machine(){
   const m=state.report?.machine;if(!m)return '';
   const items=[
@@ -230,16 +249,16 @@ function catalogPanel(rows){
   if(catalogFilter.sort==='memory-desc')media.sort((a,b)=>b.bytes-a.bytes);
   const textRows=hasMedia&&!['all','llm'].includes(modelKind)?[]:rows;
   const filtered=browsing?window.PowerBrixCatalog.filterModels(textRows,catalogFilter):textRows;
-  const kindTabs=hasMedia?'<div class="model-kind-tabs" role="tablist" aria-label="Model types">'+[['all','All Models'],['llm','LLMs'],['image','Image Generation'],['video','Video Generation']].map(([id,label])=>button('model-kind:'+id,label,modelKind===id?'active':'','role="tab" aria-selected="'+(modelKind===id)+'"')).join('')+'</div>':'';
+  const kindTabs=hasMedia?'<div class="model-kind-tabs" role="tablist" aria-label="Model types">'+[['all','All Models',rows.length+allMedia.length],['llm','LLMs',rows.length],['image','Image Generation',allMedia.filter(m=>m.kind==='image').length],['video','Video Generation',allMedia.filter(m=>m.kind==='video').length]].map(([id,label,count])=>button('model-kind:'+id,(id==='image'?icons.images:id==='video'?icons.videos:id==='llm'?icons.chat:icons.models)+'<span>'+label+'</span><small>'+count+'</small>',modelKind===id?'active':'','role="tab" aria-selected="'+(modelKind===id)+'"')).join('')+'</div>':'';
   return kindTabs+'<section class="catalog"><header class="catalog-header"><div class="catalog-heading"><h2>Models for this device</h2><p>'+gb(state.free)+' available for downloads</p></div>'+(browsing?catalogControls(rows):'')+button('folder',icons.sdCard+'<span>Change storage</span>','btn secondary compact storage-button',state.pull||busy?'disabled':'')+'</header>'
-    +(filtered.length?modelRows(filtered):'')
-    +(media.length?'<section class="creative-models-section"><h3 class="creative-discover-heading">'+(modelKind==='all'?'Creative models':modelKind==='video'?'Video generation':'Image generation')+'</h3><div id="discover-creative-progress" class="creative-storage-note" role="status">'+esc(state.creative?.job?.message||'Download and run these models in Creative Studio. Model setup includes a separate local diffusion engine.')+'</div><div class="studio-model-grid">'+window.PowerBrixStudio.modelCards(media)+'</div><small class="creative-storage-note">Creative model storage: '+esc(state.creative?.directory||'Local app data')+'. RAM guidance is approximate. Video is more demanding; CPU inference is available but slower.</small></section>':'')
+    +(filtered.length?(hasMedia?'<div class="library-section-heading"><h3>Language models</h3><span>'+filtered.length+' '+(filtered.length===1?'model':'models')+'</span></div>'+libraryModelCards(filtered):modelRows(filtered)):'')
+    +(media.length?'<section class="creative-models-section"><div class="library-section-heading"><h3 class="creative-discover-heading">'+(modelKind==='all'?'Image & video models':modelKind==='video'?'Video models':'Image models')+'</h3><span>'+media.length+' '+(media.length===1?'model':'models')+'</span></div><div id="discover-creative-progress" class="creative-storage-note" role="status">'+esc(state.creative?.job?.message||'Download and run these models in Creative Studio. Model setup includes a separate local diffusion engine.')+'</div><div class="studio-model-grid">'+window.PowerBrixStudio.modelCards(media)+'</div><small class="creative-storage-note">Creative model storage: '+esc(state.creative?.directory||'Local app data')+'. RAM guidance is approximate. Video is more demanding; CPU inference is available but slower.</small></section>':'')
     +(!filtered.length&&!media.length?'<div class="catalog-no-results"><h3>No matching models</h3><p>Try another model type or provider.</p>'+button('catalog-reset','Reset filters','btn secondary compact')+'</div>':'')
     +'<footer>Text speeds estimate token generation. Creative models show download size and RAM guidance instead. Models and outputs remain local.</footer></section>';
 }
 
 const nav=[['studio','Creative Studio'],['chat','AI Chat'],['plugins','Plugins'],['models','My Models'],['discover','Discover Models']];
-const navItems=()=>[nav[1],nav[0],...nav.slice(2),...(hasPlugin('api')?[['api','API']]:[])];
+const navItems=()=>[nav[1],...(hasPlugin('agents')?[['agents','Agents']]:[]),nav[0],...nav.slice(2),...(hasPlugin('api')?[['api','API']]:[])];
 const engineLabels={stopped:'Engine Stopped',loading:'Model loading',running:'Engine Running'};
 function updateEngineStatus(status) {
   const indicator=document.querySelector('#engine-status');
@@ -663,14 +682,16 @@ function filterPlugins() {
 }
 
 function workspace(){
+  if(page==='agents')return sidebar()+window.PowerBrixAgents.render();
   if(page==='studio')return sidebar()+window.PowerBrixStudio.render();
   if(page==='chat')return sidebar()+chatArea();
   if(page==='plugins')return sidebar()+pluginsPage();
   if(page==='api')return sidebar()+apiPage();
   let local=page==='models';
-  return sidebar()+'<main class="workspace listing"><header class="workspace-header"><div><p class="eyebrow">Private workspace</p><h2>'+ (local?'My Models':'Discover Models')+'</h2></div><div class="listing-tools">'+(demo?button('preview-wait','Preview Tetris','btn secondary compact'):'')+button('scan',state.scan?'Analyzing…':'Analyze System','btn secondary compact',state.scan||busy||state.pull||!state.platformSupported||state.platform!==state.actual?'disabled':'')+'</div></header><div class="listing-content"><h1>'+(local?'Your <em>Local Models.</em>':'Find Your <em>Next Model.</em>')+'</h1><p>'+(local?'Models you have downloaded on the selected drive.':'Compare storage requirements and estimated performance, then pull a model to use it locally.')+'</p>'+(state.scan?'<p class="scan-note" role="status"><i class="spinner"></i><span id="scan-status">'+esc(state.scan)+'</span></p>':'')+(local?'':machine()+analysisNotice())+catalogPanel(state.models.filter(model=>local?model.local:model.runtime!=='fixture'))+'</div></main>';
+  return sidebar()+'<main class="workspace listing"><header class="workspace-header"><div><h2>'+ (local?'My Models':'Discover Models')+'</h2></div><div class="listing-tools">'+(demo?button('preview-wait','Preview Tetris','btn secondary compact'):'')+button('scan',state.scan?'Analyzing…':'Analyze System','btn secondary compact',state.scan||busy||state.pull||!state.platformSupported||state.platform!==state.actual?'disabled':'')+'</div></header><div class="listing-content"><div class="library-intro"><span class="library-eyebrow">'+(local?'YOUR LOCAL LIBRARY':'EXPLORE LOCAL INTELLIGENCE')+'</span><h1>'+(local?'Your <em>Local Models.</em>':'Find Your <em>Next Model.</em>')+'</h1><p>'+(local?'Models you have downloaded on the selected drive.':'Find the right intelligence for your computer. Compare models, download your favorites, and make them yours.')+'</p></div>'+(state.scan?'<p class="scan-note" role="status"><i class="spinner"></i><span id="scan-status">'+esc(state.scan)+'</span></p>':'')+(local?'':libraryMachine()+analysisNotice())+catalogPanel(state.models.filter(model=>local?model.local:model.runtime!=='fixture'))+'</div></main>';
 }
 function render(){
+  if(page!=='agents')window.PowerBrixAgents?.unmount();
   window.PowerBrixStudio.updateCatalog(state.creative);
   const editFocused=document.activeElement?.matches('[data-message-editor]');
   const editSelection=editFocused?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
@@ -693,6 +714,7 @@ function render(){
     updateEngineStatus(state.engineStatus);
   } else root.innerHTML=page==='setup'?onboarding():workspace();
   if(page==='studio')window.PowerBrixStudio.mount();
+  if(page==='agents')window.PowerBrixAgents.mount();
   if(page==='plugins') {
     filterPlugins();
     if(searchFocused) root.querySelector('#plugin-search').focus();
@@ -1298,6 +1320,7 @@ function updatePullProgress(value) {
     if (progress && label) {
       const percent = value.total ? Math.min(100, Math.floor(value.loaded / value.total * 100)) : 0;
       progress.value = percent;
+      progress.setAttribute('aria-valuetext',percent+'% downloaded');
       label.textContent = 'Downloading · '+percent+'% · File '+value.file+'/'+value.files;
       return;
     }
@@ -1369,3 +1392,5 @@ skillForm.addEventListener('submit',async event=>{
 
 document.addEventListener('pbx-creative-changed',event=>{if(!state)return;state.creative=event.detail;if(['discover','models'].includes(page))render();});
 document.addEventListener('pbx-creative-job',event=>{const progress=document.querySelector('#discover-creative-progress');if(progress)progress.textContent=event.detail?.message||'Your local studio is ready.';});
+
+api.onAgents(event=>{if(event.browserReveal&&page!=='agents'){page='agents';render();}});
