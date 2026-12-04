@@ -1,2 +1,22 @@
+.env* export-ignore
+**/.env* export-ignore
+*.p8 export-ignore
+*.p12 export-ignore
+*.pfx export-ignore
+*.key export-ignore
+*.pem export-ignore
+*.keychain* export-ignore
+*.mobileprovision export-ignore
+*.provisionprofile export-ignore
+*.keystore export-ignore
+*.jks export-ignore
+.npmrc export-ignore
+credentials/ export-ignore
+secrets/ export-ignore
+user-data/ export-ignore
+models/ export-ignore
+local-api.json export-ignore
+settings.json export-ignore
+
 # Preserve original downloaded brand artwork byte-for-byte on every OS.
 renderer/connector-logos/** -text
