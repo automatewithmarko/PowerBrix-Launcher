@@ -17,7 +17,7 @@ const {searchWeb,safeUrl}=require('./web-search.cjs');
 const {resolveInstalledPlugins,localApiEnabled}=require('./renderer/plugin-catalog.js');
 const {ProjectStore}=require('./projects.cjs');
 const {LocalApi,ApiError}=require('./api.cjs');
-const {apiContextFor}=require('./api-context.cjs');
+const {apiContextFor,attachApiContexts}=require('./api-context.cjs');
 const hermesConnection=require('./hermes-connection.cjs');
 const {restartHermes}=require('./hermes-restart.cjs');
 let hermesDirectory=process.env.HERMES_HOME|| (process.platform==='win32'?null:path.join(app.getPath('home'),'.hermes'));
@@ -117,7 +117,7 @@ async function snapshot() {
   const {installed:_,skills:__,...view}=settings;
   const models=pickModels(catalog,settings.report,free,new Set(local),new Map(resume))
     .map(model=>({...model,filesSupported:supportsFiles(model)}));
-  await Promise.all(models.filter(m=>m.local).map(async m=>{m.context_length=await apiContextFor(checkpoint(m,m.files[0]));}));
+  await attachApiContexts(models,catalog,checkpoint);
   if(fixture)models.push(fixtureModel);
   return {...view,creative:await studio.state(),skills:skillList(),actual,platformSupported,free,models,scan:scan?.status,pull:pull?.progress,engineStatus:runtime.status,engineModelId:engineTarget||runtime.current?.id||null,engineBusy:Boolean(engineTask||modelMutation)};
 }

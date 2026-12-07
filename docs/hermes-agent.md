@@ -24,7 +24,7 @@ Keep the computer awake and Launcher open. The API binds only to `127.0.0.1`, re
 
 ## Verification
 
-124 Node tests pass, including JSON and SSE tool-call round trips, tool-result validation, direct inference forwarding, context overflow, config backups/comment preservation, key rotation, private permissions, symlink rejection, masked previews and real-value copies. These are protocol and configuration tests with controlled engine responses. A real Hermes AIAgent conversation also completed through the Launcher API using the installed Gemma checkpoint, in an isolated test profile with no user chat changes. Its final response completed without an error. Native function-call/result generation was separately verified against the same checkpoint.
+125 Node tests pass, including JSON and SSE tool-call round trips, tool-result validation, direct inference forwarding, context overflow, config backups/comment preservation, key rotation, private permissions, symlink rejection, masked previews and real-value copies. These are protocol and configuration tests with controlled engine responses. A real Hermes AIAgent conversation also completed through the Launcher API using the installed Gemma checkpoint, in an isolated test profile with no user chat changes. Its final response completed without an error. Native function-call/result generation was separately verified against the same checkpoint.
 
 ## References
 

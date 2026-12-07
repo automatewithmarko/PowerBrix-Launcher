@@ -17,4 +17,5 @@ async function nativeContext(filename){
  cache.set(filename,{key,value});return value;
 }
 async function apiContextFor(filename){const trained=await nativeContext(filename);return trained?Math.min(API_CONTEXT,trained):DEFAULT_CONTEXT;}
-module.exports={nativeContext,apiContextFor,API_CONTEXT,HERMES_MIN_CONTEXT,DEFAULT_CONTEXT};
+async function attachApiContexts(rows,catalog,checkpoint){await Promise.all(rows.filter(row=>row.local).map(async row=>{const source=catalog.find(model=>model.id===row.id);if(source?.files?.[0])row.context_length=await apiContextFor(checkpoint(source,source.files[0]));}));return rows;}
+module.exports={attachApiContexts,nativeContext,apiContextFor,API_CONTEXT,HERMES_MIN_CONTEXT,DEFAULT_CONTEXT};
