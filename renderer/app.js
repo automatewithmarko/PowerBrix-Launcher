@@ -17,6 +17,7 @@ let liveMetrics = null;
 let regeneratingIndex = null;
 let editingIndex = null,editingDraft = '';
 let apiInfo=null,apiModelId=null,apiModelOpen=false,apiLoading=false,apiRequestFormat='curl';
+let hermesInfo=null,hermesModelId=null,hermesBusy=false,hermesReveal=false,hermesFeedback='';
 let apiCodeTransition=0;
 let apiKeyRevealed=false,apiCodeRevealed=false;
 let modelKind='all';
@@ -252,7 +253,7 @@ function catalogPanel(rows){
   const kindTabs=hasMedia?'<div class="model-kind-tabs" role="tablist" aria-label="Model types">'+[['all','All Models',rows.length+allMedia.length],['llm','LLMs',rows.length],['image','Image Generation',allMedia.filter(m=>m.kind==='image').length],['video','Video Generation',allMedia.filter(m=>m.kind==='video').length]].map(([id,label,count])=>button('model-kind:'+id,(id==='image'?icons.images:id==='video'?icons.videos:id==='llm'?icons.chat:icons.models)+'<span>'+label+'</span><small>'+count+'</small>',modelKind===id?'active':'','role="tab" aria-selected="'+(modelKind===id)+'"')).join('')+'</div>':'';
   return kindTabs+'<section class="catalog"><header class="catalog-header"><div class="catalog-heading"><h2>Models for this device</h2><p>'+gb(state.free)+' available for downloads</p></div>'+(browsing?catalogControls(rows):'')+button('folder',icons.sdCard+'<span>Change storage</span>','btn secondary compact storage-button',state.pull||busy?'disabled':'')+'</header>'
     +(filtered.length?(hasMedia?'<div class="library-section-heading"><h3>Language models</h3><span>'+filtered.length+' '+(filtered.length===1?'model':'models')+'</span></div>'+libraryModelCards(filtered):modelRows(filtered)):'')
-    +(media.length?'<section class="creative-models-section"><div class="library-section-heading"><h3 class="creative-discover-heading">'+(modelKind==='all'?'Image & video models':modelKind==='video'?'Video models':'Image models')+'</h3><span>'+media.length+' '+(media.length===1?'model':'models')+'</span></div><div id="discover-creative-progress" class="creative-storage-note" role="status">'+esc(state.creative?.job?.message||'Download and run these models in Creative Studio. Model setup includes a separate local diffusion engine.')+'</div><div class="studio-model-grid">'+window.PowerBrixStudio.modelCards(media)+'</div><small class="creative-storage-note">Creative model storage: '+esc(state.creative?.directory||'Local app data')+'. RAM guidance is approximate. Video is more demanding; CPU inference is available but slower.</small></section>':'')
+    +(media.length?'<section class="creative-models-section"><div class="library-section-heading"><h3 class="creative-discover-heading">'+(modelKind==='all'?'Image & video models':modelKind==='video'?'Video models':'Image models')+'</h3><span>'+media.length+' '+(media.length===1?'model':'models')+'</span></div><div id="discover-creative-progress" class="creative-storage-note" role="status">'+esc(state.creative?.job?.message||'Download and run these models in Creative Studio. Model setup includes a separate local diffusion engine.')+'</div><div class="studio-model-grid">'+window.PowerBrixStudio.modelCards(media)+'</div><small class="creative-storage-note">Creative model storage: '+esc(state.creative?.directory||'Local app data')+'. RAM guidance is approximate. Supported models can use CPU inference; research models may require a separate GPU runtime.</small></section>':'')
     +(!filtered.length&&!media.length?'<div class="catalog-no-results"><h3>No matching models</h3><p>Try another model type or provider.</p>'+button('catalog-reset','Reset filters','btn secondary compact')+'</div>':'')
     +'<footer>Text speeds estimate token generation. Creative models show download size and RAM guidance instead. Models and outputs remain local.</footer></section>';
 }
@@ -595,13 +596,13 @@ function pluginsPage() {
 
 async function loadApiConfiguration(){
   if(apiLoading)return;apiLoading=true;if(page==='api')render();
-  try{apiInfo=await api.apiConfiguration();}catch(error){apiInfo={running:false,error:error.message};}
+  try{apiInfo=await api.apiConfiguration();if(apiInfo.running){try{hermesInfo=await api.hermesConnection();}catch(error){hermesInfo={error:error.message};}}}catch(error){apiInfo={running:false,error:error.message};}
   finally{apiLoading=false;if(page==='api')render();}
 }
 function maskedApiKey(){return 'PBX_'+ '*'.repeat(24);}
 function installedApiModels(){return [...state.models.filter(m=>m.local&&m.runtime!=='fixture').map(m=>({...m,kind:'text'})),...(state.creative?.models||[]).filter(m=>m.local)];}
 function apiModelLogo(model){const asset=window.PowerBrixStudio?.providerAssets[model.vendor];return model.kind!=='text'&&asset?'<img class="model-logo" src="model-logos/'+esc(asset)+'" alt="" width="24" height="24">':modelLogo(model);}
-function apiKindGuide(model){const kind=model?.kind||'text';if(kind==='text')return '<h3>Text responses</h3><p>POST to <code>/v1/chat/completions</code> with <code>model</code> and <code>messages</code>. Read the reply in <code>choices[0].message.content</code>. Set <code>stream: true</code> for streaming. Optional settings: <code>max_tokens</code> (1–4096), <code>temperature</code> (0–2) and <code>top_p</code> (above 0, up to 1).</p>';return '<h3>'+ (kind==='image'?'Image':'Video')+' generation</h3><p>POST to <code>/v1/'+(kind==='image'?'images':'videos')+'/generations</code> with <code>model</code> and <code>prompt</code>. One request creates one file, saved in Creative Studio. The response arrives when generation finishes, so allow longer timeouts for larger models.</p><p>Use <code>data[0].url</code> to download the output with the same Bearer authorization header. '+(kind==='image'?'Set <code>response_format: "b64_json"</code> to receive PNG bytes as base64 instead.':'Outputs are MP4 videos; the response includes frame count and FPS.')+'</p><p>Optional settings: <code>steps</code> (1–60), <code>size</code> (256, 512, 768 or 1024), and <code>ratio</code> (landscape, portrait or square). Video size selects a Draft, Balanced or Detailed preset.</p>'+(model?.maxReferences?'<h3>Reference images</h3><p>This model accepts up to '+model.maxReferences+' reference image'+(model.maxReferences>1?'s':'')+'. Pass <code>reference_images</code> as an array of PNG, JPEG or WebP base64 data URLs, each under 20 MB. '+(kind==='image'?'Optional <code>strength</code> (0.1–0.95) controls how much the starting image changes.':'With two images, the first and second become the first and last video keyframes.')+'</p>':'');}
+function apiKindGuide(model){const kind=model?.kind||'text';if(kind==='text')return '<h3>Text responses</h3><p>POST to <code>/v1/chat/completions</code> with <code>model</code> and <code>messages</code>. Read the reply in <code>choices[0].message.content</code>. Set <code>stream: true</code> for streaming. Optional settings: <code>max_tokens</code> (1–4096), <code>temperature</code> (0–2) and <code>top_p</code> (above 0, up to 1).</p><p>Function tools are supported through <code>tools</code>, <code>tool_choice</code>, assistant <code>tool_calls</code> and tool-result messages. Your client executes the tools. The selected model must support tool calling.</p>';return '<h3>'+ (kind==='image'?'Image':'Video')+' generation</h3><p>POST to <code>/v1/'+(kind==='image'?'images':'videos')+'/generations</code> with <code>model</code> and <code>prompt</code>. One request creates one file, saved in Creative Studio. The response arrives when generation finishes, so allow longer timeouts for larger models.</p><p>Use <code>data[0].url</code> to download the output with the same Bearer authorization header. '+(kind==='image'?'Set <code>response_format: "b64_json"</code> to receive PNG bytes as base64 instead.':'Outputs are MP4 videos; the response includes frame count and FPS.')+'</p><p>Optional settings: <code>steps</code> (1–60), <code>size</code> (256, 512, 768 or 1024), and <code>ratio</code> (landscape, portrait or square). Video size selects a Draft, Balanced or Detailed preset.</p>'+(model?.maxReferences?'<h3>Reference images</h3><p>This model accepts up to '+model.maxReferences+' reference image'+(model.maxReferences>1?'s':'')+'. Pass <code>reference_images</code> as an array of PNG, JPEG or WebP base64 data URLs, each under 20 MB. '+(kind==='image'?'Optional <code>strength</code> (0.1–0.95) controls how much the starting image changes.':'With two images, the first and second become the first and last video keyframes.')+'</p>':'');}
 function apiExamples(reveal=true){
   const models=installedApiModels();
   const model=models.find(model=>model.id===apiModelId)||models[0];
@@ -652,6 +653,28 @@ async function updateApiRequestContent(){
   }
 }
 
+function hermesModel(){return installedApiModels().filter(m=>m.kind==='text').find(m=>m.id===(hermesModelId||hermesInfo?.model))||installedApiModels().find(m=>m.kind==='text');}
+function hermesCard(){
+ const models=installedApiModels().filter(m=>m.kind==='text'),model=hermesModel(),ready=Boolean(apiInfo?.running&&model&&!hermesBusy);
+ const configured=hermesInfo?.connected&&hermesInfo.model===model?.id;
+ return `<section id="hermes-connection" class="hermes-connection" aria-labelledby="hermes-title">
+  <header class="hermes-heading"><img src="model-logos/hermes-original.png" alt="Hermes Agent" width="42" height="42"><div><span>HERMES AGENT</span><h2 id="hermes-title">Give Hermes a local brain.</h2></div><span class="hermes-configured">${configured?'Configured':'Local connection'}</span></header>
+  <p class="hermes-intro">Use your downloaded language models in Hermes Agent. Launcher loads the model when Hermes needs it, including requests for tool calls.</p>
+  <div class="hermes-connect-row"><details class="hermes-model-picker"><summary aria-label="Choose a local model for Hermes">${model?apiModelLogo(model)+'<span>'+esc(model.name)+'</span>':'<span>Download a language model first</span>'}${icons.chevron}</summary><div role="group" aria-label="Downloaded language models">${models.map(m=>button('hermes-model:'+m.id,apiModelLogo(m)+'<span>'+esc(m.name)+'</span>','', 'aria-pressed="'+(m.id===model?.id)+'"')).join('')}</div></details>
+  ${button('hermes-connect',hermesBusy?'<i class="spinner"></i> Configuring…':configured?'Reconnect Hermes':'Connect Hermes','btn primary compact',ready?'':'disabled')}</div>
+  <p class="hermes-location">${hermesInfo?.directory?'Hermes folder: <code>'+esc(hermesInfo.directory)+'</code>':'Select the folder containing your Hermes config.yaml.'} ${button('hermes-folder','Choose folder','textbtn',hermesBusy?'disabled':'')}</p>
+  <p class="hermes-save-note">Connect saves a PowerBrix provider in your Hermes configuration and selects this model. Your previous configuration is backed up. Launcher automatically restarts a detected Hermes gateway when supported; terminal sessions may need a manual restart.</p>
+  ${hermesFeedback||hermesInfo?.error?'<p class="hermes-feedback" role="status">'+esc(hermesFeedback||hermesInfo.error)+'</p>':''}${hermesInfo?.connected?button('hermes-restart',hermesBusy?'Restarting…':'Restart Hermes','textbtn',hermesBusy?'disabled':''):''}
+  <details class="hermes-manual"><summary>Manual setup ${icons.chevron}</summary><div class="hermes-manual-body"><p>Already running Hermes? Run <code>hermes model</code>, choose a custom OpenAI-compatible endpoint, and use these values.</p>
+  <dl><div><dt>Base URL</dt><dd><code>${esc(apiInfo?.baseUrl||'Start the API first')}</code>${button('hermes-copy:url',icons.copy,'message-action','aria-label="Copy Hermes base URL" '+(!ready?'disabled':''))}</dd></div>
+  <div><dt>API key</dt><dd><code>${esc(apiInfo?.key?(hermesReveal?apiInfo.key:maskedApiKey()):'API unavailable')}</code>${button('hermes-reveal',icons.eye,'message-action','aria-label="'+(hermesReveal?'Hide':'Reveal')+' Hermes API key" aria-pressed="'+hermesReveal+'"')}${button('hermes-copy:key',icons.copy,'message-action','aria-label="Copy Hermes API key" '+(!ready?'disabled':''))}</dd></div>
+  <div><dt>Model ID</dt><dd><code>${esc(model?.id||'No text models installed')}</code>${button('hermes-copy:model',icons.copy,'message-action','aria-label="Copy Hermes model ID" '+(!ready?'disabled':''))}</dd></div></dl>
+  <p>Use Chat Completions mode. You can also merge this configuration into your active Hermes <code>config.yaml</code>, preserving your other settings.</p><div class="hermes-yaml-actions">${button('hermes-copy:config',icons.copy+' Copy configuration','btn secondary compact',ready?'':'disabled')}</div><pre><code>${esc(window.PowerBrixHermes.configuration(apiInfo,model,hermesReveal))}</code></pre></div></details>
+  <footer><p>Keep Launcher open and this computer awake. Agent tools require a model with tool-calling support. Hermes manages and executes its own tools. If its instructions or tool list exceed the local context, reduce the enabled Hermes tools.</p><p>Use Hermes on this computer. For Windows + WSL, enable mirrored networking so WSL can reach the Windows localhost API.</p>${button('open-source','Hermes setup guide','textbtn','data-source-url="https://hermes-agent.nousresearch.com/docs/integrations/providers"')}</footer>
+ </section>`;
+}
+function refreshHermesCard(){const card=root.querySelector('#hermes-connection');if(card){const manual=card.querySelector('.hermes-manual')?.open;card.outerHTML=hermesCard();const next=root.querySelector('.hermes-manual');if(next)next.open=Boolean(manual);}}
+
 function apiPage(){
   const {model,models,curl,http}=apiExamples(apiCodeRevealed);
   const code=()=>'<section class="api-code"><header><div class="api-request-tabs" data-format="'+apiRequestFormat+'" role="tablist" aria-label="Request format">'
@@ -666,7 +689,7 @@ function apiPage(){
     +button('regenerate-api-key',icons.restart,'message-action','aria-label="Regenerate API key" title="Regenerate API key" '+(!apiInfo?.running||apiLoading?'disabled':''))+'</div></div><p>Keep your key private. Regenerating it replaces the key used by your integrations.</p></section>'
     +'<section class="api-availability" aria-label="API availability"><div><span class="api-availability-label"><i></i> Available while you are</span><h2>Keep Launcher open.<br>Let your models do the rest.</h2></div><div class="api-availability-details"><p><strong>Computer awake. Launcher running.</strong>Your computer powers every API response. The API is available while both are on.</p><p><strong>No manual model switching.</strong>Requests automatically load stopped models before generating a response.</p></div></section>'
     +(!apiInfo?.running?'<div class="api-service-note" role="status">'+esc(apiInfo?.error||(apiLoading?'Starting your local API…':'Your local API is not running.'))+button('retry-api','Retry','textbtn',apiLoading?'disabled':'')+'</div>':'<p class="api-status"><i></i> API running <code>'+esc(apiInfo.baseUrl)+'</code></p>')
-    +'<section class="api-documentation"><h2>Make your first request</h2><p>Choose a downloaded model. Your request updates with its ID and your API key.</p><div class="api-model-picker"><label>Model</label>'+button('toggle-api-model',(model?apiModelLogo(model)+'<span>'+esc(model.name)+'</span>':'<span>No models downloaded</span>')+icons.chevron,'api-model-toggle','aria-haspopup="listbox" aria-expanded="'+apiModelOpen+'" '+(!models.length?'disabled':''))
+    +hermesCard()+'<section class="api-documentation"><h2>Make your first request</h2><p>Choose a downloaded model. Your request updates with its ID and your API key.</p><div class="api-model-picker"><label>Model</label>'+button('toggle-api-model',(model?apiModelLogo(model)+'<span>'+esc(model.name)+'</span>':'<span>No models downloaded</span>')+icons.chevron,'api-model-toggle','aria-haspopup="listbox" aria-expanded="'+apiModelOpen+'" '+(!models.length?'disabled':''))
     +'<div class="api-model-options" data-open="'+apiModelOpen+'" aria-hidden="'+!apiModelOpen+'" '+(apiModelOpen?'':'inert')+' role="listbox" aria-label="Installed models">'+models.map(item=>button('api-model:'+item.id,apiModelLogo(item)+'<span>'+esc(item.name)+'</span><small class="api-model-kind">'+(item.kind==='image'?'Image':item.kind==='video'?'Video':'Text')+'</small>','', 'role="option" aria-selected="'+(item.id===model?.id)+'"')).join('')+'</div></div>'
     +(models.length?code():'<div class="api-empty"><p>Download a model to create your first request.</p>'+button('discover','Discover Models','btn secondary compact')+'</div>')
     +'<div class="api-guide"><div id="api-kind-guide">'+apiKindGuide(model)+'</div><h3>List your models</h3><p>Use <code>GET '+esc(apiInfo?.baseUrl||'http://127.0.0.1:38473/v1')+'/models</code> with the same authorization header. Each installed model includes its <code>type</code>: text, image or video.</p><h3>Running locally</h3><p>This address works on this computer only. Keep your computer awake and Launcher open. Requests load the selected model automatically, and media files remain on your computer. If another reply or system task is active, the API returns <code>409</code>; retry when it finishes. Media requests are cancelled if the client disconnects. A regenerated key invalidates the old key.</p></div></section></div></main>';
@@ -1030,7 +1053,7 @@ root.addEventListener('click',async event=>{
     skillsMenuOpen=false;
     if(action==='chat'&&activeProject){if(chatBusy())return;await projectSaving.catch(()=>{});leaveProject();}
     page=action;
-    apiKeyRevealed=false;apiCodeRevealed=false;catalogMenu=null;
+    apiKeyRevealed=false;apiCodeRevealed=false;hermesReveal=false;catalogMenu=null;
     render();
     if(page==='api')await loadApiConfiguration();
     if(event.detail===0) root.querySelector(`.sidebar [data-action="${action}"]`)?.focus();
@@ -1047,12 +1070,22 @@ root.addEventListener('click',async event=>{
   if(action==='reveal-api-code'){
     apiCodeRevealed=!apiCodeRevealed;el.setAttribute('aria-pressed',String(apiCodeRevealed));el.setAttribute('aria-label',(apiCodeRevealed?'Hide':'Reveal')+' API key in request');el.title=(apiCodeRevealed?'Hide':'Reveal')+' API key';void updateApiRequestContent();return;
   }
+  if(action==='hermes-model'){hermesModelId=value;hermesFeedback='';refreshHermesCard();return;}
+  if(action==='hermes-reveal'){hermesReveal=!hermesReveal;refreshHermesCard();return;}
+  if(action==='hermes-folder'||action==='hermes-connect'||action==='hermes-restart'){
+    hermesBusy=true;hermesFeedback='';refreshHermesCard();
+    try{hermesInfo=await api.hermesConnection(action==='hermes-folder'?{action:'choose-folder'}:action==='hermes-restart'?{action:'restart'}:{action:'connect',modelId:hermesModel()?.id});if(hermesInfo.restart)hermesFeedback=hermesInfo.restart.message;}catch(error){hermesFeedback=error.message;}finally{hermesBusy=false;refreshHermesCard();}return;
+  }
+  if(action==='hermes-copy'){
+    const model=hermesModel(),content=value==='config'?window.PowerBrixHermes.configuration(apiInfo,model,true):value==='url'?apiInfo?.baseUrl:value==='model'?model?.id:apiInfo?.key;
+    if(!content)return;try{await api.copyText(content);hermesFeedback=value==='config'?'Configuration copied with your real API key. Keep it private.':'Copied.';refreshHermesCard();}catch(error){tell(error);}return;
+  }
   if(action==='api-format'&&['curl','http'].includes(value)){setApiFormat(value);return;}
   if(action==='toggle-api-model'){setApiModelMenu(!apiModelOpen);return;}
   if(action==='api-model'){apiModelId=value;setApiModelMenu(false,true);updateApiModel();void updateApiRequestContent();return;}
   if(action==='retry-api'){await loadApiConfiguration();return;}
   if(action==='regenerate-api-key'){
-    apiKeyRevealed=false;apiCodeRevealed=false;el.disabled=true;try{apiInfo=await api.regenerateApiKey();}catch(error){tell(error);}finally{render();}return;
+    apiKeyRevealed=false;apiCodeRevealed=false;el.disabled=true;const oldKey=apiInfo?.key;try{apiInfo=await api.regenerateApiKey();hermesReveal=false;hermesInfo=await api.hermesConnection();if(apiInfo.key!==oldKey)hermesFeedback="API key changed. Reconnect Hermes to update its saved key.";}catch(error){tell(error);}finally{render();}return;
   }
   if(action==='copy-api'){
     const examples=apiExamples();const valueToCopy=value==='key'?apiInfo?.key:value==='curl'?examples.curl:examples.http;

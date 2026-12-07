@@ -93,6 +93,10 @@ In **Plugins**, you can enable Chat History, Microphone Typing, Skills, and Inte
 
 Starting with v0.1.16, Mac installers are signed with a Developer ID Application certificate, notarized by Apple, and include stapled approval tickets. The release process verifies both the app and DMG with Gatekeeper before publication. The Windows installer remains unsigned. The Windows build and installer contents are verified during packaging; live Windows inference and updating need hardware validation.
 
+## Hermes Agent integration
+
+Install the API plugin and open **API Configuration → Hermes Agent**. Choose a downloaded language model and select **Connect Hermes**. Launcher saves a profile-scoped provider, backs up the prior configuration, and automatically attempts a verified restart of a supported running Hermes gateway. Busy gateways and standalone terminal sessions receive a manual-restart message. Tool-capable models can return function calls for Hermes to execute. See [setup and compatibility details](docs/hermes-agent.md).
+
 ## Creative Studio and media API
 
 Creative Studio runs image and video generation on your computer. Discover Models includes separate filters for language, image and video models, with provider logos and download sizes. The first setup installs a private Python/PyTorch runtime without changing system Python. Model weights and the creative runtime download on demand; they are not bundled into the installer.

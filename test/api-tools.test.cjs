@@ -1,0 +1,11 @@
+const test=require('node:test'),assert=require('node:assert/strict'),http=require('node:http');
+const {LocalEngine}=require('../engine.cjs');
+test('external agent inference forwards native tool schemas, tool results and internal model ID',async t=>{
+ const requests=[],server=http.createServer(async(req,res)=>{let raw='';for await(const data of req)raw+=data;const body=JSON.parse(raw);requests.push(body);res.setHeader('Content-Type','application/json');res.end(JSON.stringify(body.messages.at(-1).role==='tool'?{choices:[{message:{role:'assistant',content:'Completed'},finish_reason:'stop'}],usage:{prompt_tokens:20,completion_tokens:2}}:{choices:[{message:{role:'assistant',content:null,tool_calls:[{id:'call_1',type:'function',function:{name:'read_file',arguments:'{"path":"notes.md"}'}}]},finish_reason:'tool_calls'}]}));});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const engine=new LocalEngine();engine.current={base:'http://127.0.0.1:'+server.address().port,key:'private-engine-key',model:'internal-model-path',contextTokens:8192,maxTokens:4096};engine.tokenizer=async()=>({tokens:Array(20).fill(1)});
+ const tools=[{type:'function',function:{name:'read_file',parameters:{type:'object',properties:{}}}}],messages=[{role:'user',content:'Read my notes'}];
+ const first=await engine.apiCompletion(messages,AbortSignal.timeout(3000),()=>{},{tools,tool_choice:'auto',max_tokens:256});assert.equal(first.tool_calls[0].id,'call_1');assert.equal(requests[0].model,'internal-model-path');assert.deepEqual(requests[0].tools,tools);assert.equal(requests[0].max_tokens,256);assert.equal(requests[0].stream,false);
+ const next=[...messages,{role:'assistant',content:null,tool_calls:first.tool_calls},{role:'tool',tool_call_id:'call_1',content:'Hello'}];const result=await engine.apiCompletion(next,AbortSignal.timeout(3000),()=>{},{tools});assert.deepEqual(requests[1].messages,next);assert.equal(result.answer,'Completed');assert.equal(result.metrics.generatedTokens,2);
+ engine.tokenizer=async()=>({tokens:Array(9000).fill(1)});await assert.rejects(engine.apiCompletion(next,AbortSignal.timeout(3000),()=>{},{tools}),error=>error.status===400&&/context window/.test(error.message));assert.equal(requests.length,2);
+});

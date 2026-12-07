@@ -449,6 +449,25 @@ class LocalEngine {
     return {content:parsed.answer,finishReason:choice?.finish_reason};
   }
 
+  async apiCompletion(messages,signal,onDelta=()=>{},options={}) {
+    const current=this.current;if(!current)throw Error('No local model is running.');
+    // Keep complete tool-call/result groups; Hermes owns history compression.
+    const requested=Math.min(options.max_tokens||current.maxTokens||4096,current.maxTokens||4096);
+    const counted=await this.tokenizer('/tokenize',{content:JSON.stringify(messages)+JSON.stringify(options.tools||[]),add_special:false},signal);
+    const available=(current.contextTokens||8192)-(counted.tokens?.length||0)-256;
+    const reserve=Math.min(requested,available);
+    if(reserve<Math.min(requested,128)){
+      const error=Error('This request exceeds the local context window. Compress the Hermes conversation, reduce its tools/instructions, or request fewer output tokens.');error.status=400;throw error;
+    }
+    const response=await fetch(current.base+'/v1/chat/completions',{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+current.key},body:JSON.stringify({model:current.model,messages,...options,max_tokens:reserve,stream:false,reasoning_format:'deepseek'})});
+    const data=await response.json();if(!response.ok){const error=Error(data.error?.message||'Local tool calling failed. Choose an instruction model with tool support.');error.status=[400,422,501].includes(response.status)?400:502;throw error;}
+    const choice=data.choices?.[0];if(!choice?.message)throw Error('The local engine returned no message.');
+    const message=choice.message,parsed=parseReasoning(message.content||'',message.reasoning_content||'',true);
+    const calls=message.tool_calls?.map(t=>({id:t.id||'call_'+randomBytes(12).toString('hex'),type:'function',function:{name:t.function.name,arguments:t.function.arguments}}));
+    onDelta(parsed);
+    return {...parsed,...(calls?.length?{tool_calls:calls}:{}),finishReason:calls?.length&&choice.finish_reason!=='length'?'tool_calls':choice.finish_reason||'stop',metrics:readMetrics(data.usage||{},data.timings||{},current.contextTokens)};
+  }
+
   async chat(messages, signal, onDelta, options={}) {
     const {base,key,model}=this.current;
     const response=await fetch(base+'/v1/chat/completions',{

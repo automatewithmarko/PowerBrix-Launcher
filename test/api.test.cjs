@@ -55,3 +55,15 @@ test('media endpoints list types, enforce capabilities and protect generated dow
  const video=await post('/videos/generations',{model:'movie',prompt:'Moving sunrise'}).then(r=>r.json());assert.equal(video.data[0].media_type,'video/mp4');assert.equal(video.data[0].fps,8);
  assert.equal((await post('/chat/completions',{model:'picture',messages:prompt.messages})).status,400);
 });
+test('Hermes tool calls and results survive JSON and SSE round trips without running tools on the API server',async t=>{
+ const tools=[{type:'function',function:{name:'read_file',description:'Read a workspace file',parameters:{type:'object',properties:{path:{type:'string'}},required:['path']}}}];
+ const call={id:'call_local_1',type:'function',function:{name:'read_file',arguments:'{"path":"notes.md"}'}};let seen;
+ const {api}=await service(t,async input=>{seen=input;return input.messages.at(-1).role==='tool'?{answer:'The notes say hello.',finishReason:'stop'}:{answer:'',tool_calls:[call],finishReason:'tool_calls'};});
+ const data=await request(api,{...prompt,tools,tool_choice:'auto',parallel_tool_calls:false}).then(r=>r.json());assert.deepEqual(data.choices[0].message.tool_calls,[call]);assert.equal(data.choices[0].message.content,null);assert.equal(data.choices[0].finish_reason,'tool_calls');assert.deepEqual(seen.options.tools,tools);
+ const messages=[...prompt.messages,data.choices[0].message,{role:'tool',tool_call_id:call.id,content:'Hello'}];
+ const result=await request(api,{...prompt,tools,messages}).then(r=>r.json());assert.equal(result.choices[0].message.content,'The notes say hello.');assert.equal(seen.messages.at(-1).tool_call_id,call.id);
+ const stream=await request(api,{...prompt,tools,stream:true});const events=await stream.text();assert.match(events,/"tool_calls":\[/);assert.match(events,/"index":0,"id":"call_local_1"/);assert.match(events,/"finish_reason":"tool_calls"/);assert.match(events,/data: \[DONE\]/);
+ assert.equal((await request(api,{...prompt,messages:[...prompt.messages,{role:'tool',tool_call_id:'unknown',content:'Hello'}]})).status,400);
+ assert.equal((await request(api,{...prompt,tools:[{type:'function',function:{name:'bad tool name'}}]})).status,400);
+ assert.equal((await request(api,{...prompt,tools,messages:[...messages,{role:'assistant',content:'Next',tool_calls:[call]},{role:'user',content:'Missing result'}]})).status,400);
+});

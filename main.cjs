@@ -17,6 +17,9 @@ const {searchWeb,safeUrl}=require('./web-search.cjs');
 const {resolveInstalledPlugins}=require('./renderer/plugin-catalog.js');
 const {ProjectStore}=require('./projects.cjs');
 const {LocalApi,ApiError}=require('./api.cjs');
+const hermesConnection=require('./hermes-connection.cjs');
+const {restartHermes}=require('./hermes-restart.cjs');
+let hermesDirectory=process.env.HERMES_HOME|| (process.platform==='win32'?null:path.join(app.getPath('home'),'.hermes'));
 const {AgentService}=require('./agents.cjs');
 const {AgentBrowser}=require('./agents-browser.cjs');
 
@@ -119,7 +122,7 @@ async function snapshot() {
 async function ensureLocalApi(){
   if(!settings.plugins.includes('api'))throw Error('Install the API plugin first.');
   if(!localApi)localApi=new LocalApi(root,{
-    listModels:async()=>{const models=await Promise.all(catalog.map(async model=>await installed(model)?{id:model.id,name:model.name,kind:'text'}:null));return [...models.filter(Boolean),...(await studio.state()).models.filter(m=>m.local)];},
+    listModels:async()=>{const models=await Promise.all(catalog.map(async model=>await installed(model)?{id:model.id,name:model.name,kind:'text',context_length:runtime.current?.id===model.id?runtime.current.contextTokens:8192}:null));return [...models.filter(Boolean),...(await studio.state()).models.filter(m=>m.local)];},
     readMedia:async id=>{const item=studio.history.find(x=>x.id===id);return item?{path:studio.outputPath(item),mime:item.kind==='image'?'image/png':'video/mp4'}:null;},
     generate:async(input,signal)=>{
       if(quitting||chat||scan||engineTask||modelMutation||studio.job)throw new ApiError(409,'The engine is busy. Retry when the current task finishes.');
@@ -142,9 +145,13 @@ async function ensureLocalApi(){
         const model=catalog.find(model=>model.id===input.model);
         if(!model||!(await installed(model)))throw new ApiError(404,'This model is not installed.');
         await startModel(model,controller.signal,()=>{});
-        let prepared;
-        try{prepared=await runtime.prepareChatContext(input.messages,[],[],controller.signal);}catch(error){if(controller.signal.aborted)throw error;throw new ApiError(400,error.message);}
-        const result=await runtime.chat(prepared.messages,controller.signal,onDelta,input.options);
+        const agentRequest=input.options.tools!==undefined||input.messages.some(m=>m.role==='tool'||m.tool_calls);
+        let result;
+        if(agentRequest)result=await runtime.apiCompletion(input.messages,controller.signal,onDelta,input.options);
+        else{
+          let prepared;try{prepared=await runtime.prepareChatContext(input.messages,[],[],controller.signal);}catch(error){if(controller.signal.aborted)throw error;throw new ApiError(400,error.message);}
+          result=await runtime.chat(prepared.messages,controller.signal,onDelta,input.options);
+        }
         await rememberSpeed(model,result);return result;
       }finally{signal.removeEventListener('abort',stop);if(chat===controller)chat=null;}
     },
@@ -240,6 +247,21 @@ app.whenReady().then(async()=>{
   });
   action('apiConfiguration',async()=>{
     try{return await ensureLocalApi();}catch(error){return {key:localApi?.info().key||'',baseUrl:null,running:false,error:error.message};}
+  });
+  action('hermesConnection',async(input={})=>{
+    const info=await ensureLocalApi();
+    if(input.action==='choose-folder'){
+      const chosen=await dialog.showOpenDialog(window,{title:'Choose your Hermes configuration folder',properties:['openDirectory','showHiddenFiles'],...(hermesDirectory?{defaultPath:hermesDirectory}:{})});
+      if(!chosen.canceled&&chosen.filePaths[0])hermesDirectory=chosen.filePaths[0];
+    }
+    if(input.action==='connect'){
+      const model=catalog.find(m=>m.id===input.modelId);if(!model||!await installed(model))throw Error('Download a text model before connecting Hermes.');
+      const connection=await hermesConnection.connect(hermesDirectory,info,{...model,kind:'text',context_length:runtime.current?.id===model.id?runtime.current.contextTokens:8192});
+      const restart=await restartHermes(hermesDirectory);
+      return {...connection,restart,requiresRestart:!restart.verified};
+    }
+    if(input.action==='restart')return {...await hermesConnection.status(hermesDirectory,info),restart:await restartHermes(hermesDirectory)};
+    return hermesConnection.status(hermesDirectory,info);
   });
   action('regenerateApiKey',async()=>{
     await ensureLocalApi();

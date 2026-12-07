@@ -4,22 +4,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {randomBytes,randomUUID,timingSafeEqual}=require('node:crypto');
 class ApiError extends Error{constructor(status,message){super(message);this.status=status;}}
-function validateRequest(body){
-  if(!body||typeof body!=='object'||typeof body.model!=='string'||body.model.length>120)throw new ApiError(400,'Choose an installed model ID.');
-  if(!Array.isArray(body.messages)||!body.messages.length||body.messages.length>40)throw new ApiError(400,'Provide between 1 and 40 text messages.');
-  const messages=body.messages.map((message,index)=>{
-    if(!message||!['system','user','assistant'].includes(message.role)||message.role==='system'&&index!==0||typeof message.content!=='string'||!message.content.trim()||message.content.length>24000)throw new ApiError(400,'Messages must contain text. A system message is allowed only at the beginning.');
-    return {role:message.role,content:message.content};
-  });
-  if(messages.at(-1).role!=='user')throw new ApiError(400,'The last message must be from the user.');
-  if(body.stream!==undefined&&typeof body.stream!=='boolean')throw new ApiError(400,'stream must be true or false.');
-  const options={};
-  if(body.max_tokens!==undefined){if(!Number.isInteger(body.max_tokens)||body.max_tokens<1||body.max_tokens>4096)throw new ApiError(400,'max_tokens must be between 1 and 4096.');options.max_tokens=body.max_tokens;}
-  if(body.temperature!==undefined){if(!Number.isFinite(body.temperature)||body.temperature<0||body.temperature>2)throw new ApiError(400,'temperature must be between 0 and 2.');options.temperature=body.temperature;}
-  if(body.top_p!==undefined){if(!Number.isFinite(body.top_p)||body.top_p<=0||body.top_p>1)throw new ApiError(400,'top_p must be greater than 0 and at most 1.');options.top_p=body.top_p;}
-  if(body.tools||body.tool_choice)throw new ApiError(400,'This API currently supports text chat, without tool calls.');
-  return {model:body.model,messages,stream:body.stream===true,options};
-}
+const {validateRequest}=require('./api-chat.cjs');
 function validateMediaRequest(body,kind,model){
  if(!body||typeof body!=='object'||typeof body.model!=='string'||!model)throw new ApiError(404,'This model is not installed. Download it in Launcher first.');
  if(model.kind!==kind)throw new ApiError(400,'Use the '+(model.kind==='image'?'image':model.kind==='video'?'video':'chat')+' endpoint for this model.');
@@ -69,7 +54,7 @@ class LocalApi{
       const actual=Buffer.from(token),expected=Buffer.from(this.config.key);
       if(actual.length!==expected.length||!timingSafeEqual(actual,expected))throw new ApiError(401,'A valid Bearer API key is required.');
       const pathname=new URL(request.url,'http://127.0.0.1').pathname;
-      if(pathname==='/v1/models'&&request.method==='GET')return json(200,{object:'list',data:(await this.listModels()).map(model=>({id:model.id,object:'model',created:0,owned_by:'powerbrix',name:model.name,type:model.kind||'text',...(model.maxReferences?{max_reference_images:model.maxReferences}:{})}))});
+      if(pathname==='/v1/models'&&request.method==='GET')return json(200,{object:'list',data:(await this.listModels()).map(model=>({id:model.id,object:'model',created:0,owned_by:'powerbrix',name:model.name,type:model.kind||'text',...(model.context_length?{context_length:model.context_length,max_model_len:model.context_length}:{}),...(model.maxReferences?{max_reference_images:model.maxReferences}:{})}))});
       const mediaMatch=pathname.match(/^\/v1\/media\/([a-f0-9-]{36})$/);
       if(mediaMatch&&request.method==='GET'){
         if(!this.readMedia)throw new ApiError(404,'Media not found.');
@@ -114,8 +99,8 @@ class LocalApi{
       if(controller.signal.aborted)throw new ApiError(409,'Generation was stopped. Retry when the engine is available.');
       if(output.finishReason==='interrupted')throw new ApiError(502,'The model response was interrupted.');
       const usage=output.metrics?.generatedTokens!=null&&output.metrics?.promptTokens!=null?{prompt_tokens:output.metrics.promptTokens,completion_tokens:output.metrics.generatedTokens,total_tokens:output.metrics.promptTokens+output.metrics.generatedTokens}:undefined;
-      if(input.stream){event({id,object:'chat.completion.chunk',created,model:input.model,choices:[{index:0,delta:{},finish_reason:output.finishReason||'stop'}],...(usage?{usage}:{})});event('[DONE]');response.end();}
-      else json(200,{id,object:'chat.completion',created,model:input.model,choices:[{index:0,message:{role:'assistant',content:output.answer,...(output.reasoning?{reasoning_content:output.reasoning}:{})},finish_reason:output.finishReason||'stop'}],...(usage?{usage}:{})});
+      if(input.stream){if(output.tool_calls?.length)event({id,object:'chat.completion.chunk',created,model:input.model,choices:[{index:0,delta:{role:'assistant',tool_calls:output.tool_calls.map((call,index)=>({index,...call}))},finish_reason:null}]});event({id,object:'chat.completion.chunk',created,model:input.model,choices:[{index:0,delta:{},finish_reason:output.finishReason||'stop'}],...(usage?{usage}:{})});event('[DONE]');response.end();}
+      else json(200,{id,object:'chat.completion',created,model:input.model,choices:[{index:0,message:{role:'assistant',content:output.tool_calls?.length?(output.answer||null):output.answer,...(output.tool_calls?.length?{tool_calls:output.tool_calls}:{}),...(output.reasoning?{reasoning_content:output.reasoning}:{})},finish_reason:output.finishReason||'stop'}],...(usage?{usage}:{})});
     }catch(error){
       if(response.destroyed||response.writableEnded)return;
       const status=error.status||500;const message=error.status?error.message:'The local model could not complete the request. Check the Launcher and try again.';
