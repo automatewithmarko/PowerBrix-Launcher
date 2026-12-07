@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
 const YAML=require('yaml'),hermes=require('../hermes-connection.cjs'),setup=require('../renderer/hermes-setup.js');
-const info={running:true,key:'pbx_'+'a'.repeat(64),baseUrl:'http://127.0.0.1:38473/v1'},model={id:'qwen35',kind:'text',context_length:8192};
+const info={running:true,key:'pbx_'+'a'.repeat(64),baseUrl:'http://127.0.0.1:38473/v1'},model={id:'qwen35',kind:'text',context_length:65536};
 async function fixture(t){const root=await fs.mkdtemp(path.join(os.tmpdir(),'pbx-hermes-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));return root;}
 test('Hermes connect preserves unrelated settings and comments and backs up the prior configuration',async t=>{
  const root=await fixture(t),file=path.join(root,'config.yaml');const original='# User preferences\nmodel:\n  default: previous\n  provider: openrouter\n  base_url: https://old.example/v1\n  api_key: old-key\n  temperature: 0.6\n  openai_runtime: codex_app_server\nproviders:\n  other:\n    api: https://other.example/v1\nagent:\n  max_turns: 15\n';await fs.writeFile(file,original);

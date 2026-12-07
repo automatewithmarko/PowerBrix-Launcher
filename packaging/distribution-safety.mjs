@@ -2,7 +2,7 @@ import {readFile, readdir, realpath, stat} from 'node:fs/promises';
 import path from 'node:path';
 
 const runtimeFiles = new Set([
-  'LICENSE','api-chat.cjs','hermes-connection.cjs','hermes-restart.cjs','window-chrome.cjs','mcp-presets.cjs','package.json','agents.cjs','mcp-connectors.cjs','agents-store.cjs','agents-browser.cjs','creative.cjs','creative-runtime.cjs','creative-worker.py','creative-catalog.json','api.cjs','attachments.cjs','catalog.json','device.cjs',
+  'LICENSE','api-chat.cjs','api-context.cjs','hermes-connection.cjs','hermes-restart.cjs','window-chrome.cjs','mcp-presets.cjs','package.json','agents.cjs','mcp-connectors.cjs','agents-store.cjs','agents-browser.cjs','creative.cjs','creative-runtime.cjs','creative-worker.py','creative-catalog.json','api.cjs','attachments.cjs','catalog.json','device.cjs',
   'dictation.cjs','downloads.cjs','engine.cjs','inference.cjs','main.cjs',
   'model-layouts.json','preload.cjs','projects.cjs','updater.cjs','web-search.cjs',
   'install-update.ps1','install-update.sh',

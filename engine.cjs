@@ -266,8 +266,9 @@ class LocalEngine {
     await Promise.race([closed,delay(1500,null,{ref:false})]);
   }
 
-  async start(model, checkpoint, loadEngine, root, progress, signal, report=null, forceCpu=false) {
-    if (this.current?.id===model.id && this.current.ready && this.current.child.exitCode===null && this.current.child.signalCode===null) return this.current;
+  async start(model, checkpoint, loadEngine, root, progress, signal, report=null, forceCpu=false, contextTokens=8192) {
+    contextTokens=model.runtime==='fixture'?512:Math.min(65536,Math.max(512,Number.isInteger(contextTokens)?contextTokens:8192));
+    if (this.current?.id===model.id && this.current.contextTokens>=contextTokens && this.current.ready && this.current.child.exitCode===null && this.current.child.signalCode===null) return this.current;
     await this.stop();
     signal.throwIfAborted();
     this.setStatus('loading');
@@ -280,8 +281,8 @@ class LocalEngine {
       const fixture=model.runtime==='fixture';
       const native=mapped||fixture;
       const args=native
-        ? ['--host','127.0.0.1','--port',String(port),'-m',checkpoint,'-c',fixture?'512':'8192','-np','1','--no-webui',...(!fixture?['--jinja']:[])]
-        : ['serve','--host','127.0.0.1','--port',String(port),'-m',checkpoint,'--context','8192','--machine',path.join(root,'machine.json')];
+        ? ['--host','127.0.0.1','--port',String(port),'-m',checkpoint,'-c',String(contextTokens),'-np','1','--no-webui',...(!fixture?['--jinja']:[])]
+        : ['serve','--host','127.0.0.1','--port',String(port),'-m',checkpoint,'--context',String(contextTokens),'--machine',path.join(root,'machine.json')];
       if (fixture) args.push('-ngl','0');
       if (mapped) {
         args.push('-ngl',String(plan.gpuLayers),'--load-mode','mmap','--lazy-mode','on','--no-warmup','--fit','off');
@@ -300,7 +301,7 @@ class LocalEngine {
       });
       child.once('error',error=>{failure=error;});
       const closed=new Promise(resolve=>child.once('close',resolve));
-      const instance={usedCpuFallback:forceCpu,executionPlan:plan,id:model.id,child,closed,key,maxTokens:fixture?128:4096,contextTokens:fixture?512:8192,base:'http://127.0.0.1:'+port};
+      const instance={usedCpuFallback:forceCpu,executionPlan:plan,id:model.id,child,closed,key,maxTokens:fixture?128:4096,contextTokens,base:'http://127.0.0.1:'+port};
       this.current=instance;
       child.once('close',()=>{
         if (this.current!==instance || instance.stopping) return;
@@ -329,6 +330,7 @@ class LocalEngine {
               instance.contextTokens = Math.min(instance.contextTokens,context);
               instance.maxTokens = Math.min(instance.maxTokens,Math.floor(instance.contextTokens/2));
             }
+            if(instance.contextTokens<contextTokens)throw Error('The local engine served '+instance.contextTokens+' context tokens; '+contextTokens+' were requested.');
             instance.ready=true;
             this.setStatus('running');
             return instance;
@@ -341,7 +343,7 @@ class LocalEngine {
       await this.stop();
       if(((mapped&&plan.gpuLayers)||model.runtime==='ssd')&&!forceCpu&&!signal.aborted){
         progress('The accelerated engine could not start. Switching to CPU + SSD…');
-        return this.start(model,checkpoint,loadEngine,root,progress,signal,report,true);
+        return this.start(model,checkpoint,loadEngine,root,progress,signal,report,true,contextTokens);
       }
       throw error;
     }

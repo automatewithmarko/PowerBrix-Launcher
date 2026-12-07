@@ -1,11 +1,13 @@
 const fs=require('node:fs/promises'),path=require('node:path'),{randomUUID}=require('node:crypto');
 const YAML=require('yaml');
 const provider='powerbrix-launcher';
+const {HERMES_MIN_CONTEXT}=require('./api-context.cjs');
 function connectionValues(info,model){
  const url=new URL(info?.baseUrl||'http://invalid');
  if(!info?.running||!['127.0.0.1','localhost'].includes(url.hostname)||url.protocol!=='http:'||url.pathname!=='/v1'||!/^pbx_[a-f0-9]{64}$/.test(info.key||''))throw Error('Start the Launcher API before connecting Hermes.');
  if(!model?.id||model.kind&&model.kind!=='text')throw Error('Choose a downloaded text model for Hermes.');
- return {api:info.baseUrl,api_key:info.key,transport:'chat_completions',default_model:model.id,context_length:model.context_length||8192};
+ if(!Number.isInteger(model.context_length)||model.context_length<HERMES_MIN_CONTEXT)throw Error('Hermes requires at least 64,000 context tokens. Choose a model whose local checkpoint supports that window.');
+ return {api:info.baseUrl,api_key:info.key,transport:'chat_completions',default_model:model.id,context_length:model.context_length};
 }
 async function readConfig(directory){
  const file=path.join(directory,'config.yaml');let text='';
@@ -16,7 +18,7 @@ async function readConfig(directory){
 }
 async function status(directory,info){
  if(!directory)return {found:false,connected:false,directory:null};
- try{const {text,doc}=await readConfig(directory);return {found:Boolean(text),directory,connected:doc.getIn(['model','provider'])==='custom:'+provider&&doc.getIn(['providers',provider,'api'])===info?.baseUrl&&doc.getIn(['providers',provider,'api_key'])===info?.key,model:doc.getIn(['model','default'])||null};}catch(error){return {found:true,directory,connected:false,error:error.message};}
+ try{const {text,doc}=await readConfig(directory);return {found:Boolean(text),directory,connected:doc.getIn(['model','provider'])==='custom:'+provider&&doc.getIn(['providers',provider,'api'])===info?.baseUrl&&doc.getIn(['providers',provider,'api_key'])===info?.key,context_length:Math.min(Number(doc.getIn(['model','context_length']))||0,Number(doc.getIn(['providers',provider,'context_length']))||0),model:doc.getIn(['model','default'])||null};}catch(error){return {found:true,directory,connected:false,error:error.message};}
 }
 async function connect(directory,info,model){
  if(!directory)throw Error('Choose your Hermes configuration folder first.');
