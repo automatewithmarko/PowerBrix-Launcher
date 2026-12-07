@@ -14,7 +14,7 @@ const {freeSpace,pickModels}=require('./device.cjs');
 const {ensureEngine,profileMachine,LocalEngine}=require('./engine.cjs');
 const {findWhisper,transcribe}=require('./dictation.cjs');
 const {searchWeb,safeUrl}=require('./web-search.cjs');
-const {resolveInstalledPlugins}=require('./renderer/plugin-catalog.js');
+const {resolveInstalledPlugins,localApiEnabled}=require('./renderer/plugin-catalog.js');
 const {ProjectStore}=require('./projects.cjs');
 const {LocalApi,ApiError}=require('./api.cjs');
 const hermesConnection=require('./hermes-connection.cjs');
@@ -86,7 +86,7 @@ async function rememberSpeed(model,result){
   samples[model.id]={signature,samples:[...(old?.signature===signature?old.samples:[]),{tokens:metrics.generatedTokens,ms:metrics.generationMs}].slice(-5)};
   await save();
 }
-const pluginIds = ['chat-history', 'microphone-typing', 'skills', 'internet-search', 'api', 'projects', 'agents'];
+const pluginIds = ['chat-history', 'microphone-typing', 'skills', 'internet-search', 'api', 'projects', 'agents', 'hermes'];
 const skillList = () => settings.skills.map(({id,name,enabled}) => ({id,name,enabled}));
 const checkpoint=(model,file)=>path.join(settings.directory,model.id,file.path);
 const installed=async model=>Boolean(settings.installed[model.id]?.[settings.directory]&&
@@ -120,7 +120,7 @@ async function snapshot() {
   return {...view,creative:await studio.state(),skills:skillList(),actual,platformSupported,free,models,scan:scan?.status,pull:pull?.progress,engineStatus:runtime.status,engineModelId:engineTarget||runtime.current?.id||null,engineBusy:Boolean(engineTask||modelMutation)};
 }
 async function ensureLocalApi(){
-  if(!settings.plugins.includes('api'))throw Error('Install the API plugin first.');
+  if(!localApiEnabled(settings.plugins))throw Error('Install the API or Hermes plugin first.');
   if(!localApi)localApi=new LocalApi(root,{
     listModels:async()=>{const models=await Promise.all(catalog.map(async model=>await installed(model)?{id:model.id,name:model.name,kind:'text',context_length:runtime.current?.id===model.id?runtime.current.contextTokens:8192}:null));return [...models.filter(Boolean),...(await studio.state()).models.filter(m=>m.local)];},
     readMedia:async id=>{const item=studio.history.find(x=>x.id===id);return item?{path:studio.outputPath(item),mime:item.kind==='image'?'image/png':'video/mp4'}:null;},
@@ -249,6 +249,7 @@ app.whenReady().then(async()=>{
     try{return await ensureLocalApi();}catch(error){return {key:localApi?.info().key||'',baseUrl:null,running:false,error:error.message};}
   });
   action('hermesConnection',async(input={})=>{
+    if(!settings.plugins.includes('hermes'))throw Error('Install the Hermes plugin first.');
     const info=await ensureLocalApi();
     if(input.action==='choose-folder'){
       const chosen=await dialog.showOpenDialog(window,{title:'Choose your Hermes configuration folder',properties:['openDirectory','showHiddenFiles'],...(hermesDirectory?{defaultPath:hermesDirectory}:{})});
@@ -282,7 +283,7 @@ app.whenReady().then(async()=>{
     if (id === 'microphone-typing') await findWhisper();
     const installed=resolveInstalledPlugins(settings.plugins,id);
     if(JSON.stringify(installed)!==JSON.stringify(settings.plugins)){settings.plugins=installed;await save();}
-    if(id==='api')await ensureLocalApi();
+    if(id==='api'||id==='hermes')await ensureLocalApi();
     return {plugins:[...settings.plugins]};
   });
   action('manageSkill',async (operation,input)=>{
@@ -545,7 +546,7 @@ app.whenReady().then(async()=>{
     contents === window.webContents && permission === 'media' && details.isMainFrame &&
     details.mediaTypes?.length === 1 && details.mediaTypes[0] === 'audio' &&
     settings.plugins.includes('microphone-typing')));
-  if(settings.plugins.includes('api'))void ensureLocalApi().catch(error=>{apiFailure=error.message;});
+  if(localApiEnabled(settings.plugins))void ensureLocalApi().catch(error=>{apiFailure=error.message;});
   window.loadFile(path.join(__dirname,'renderer','index.html'), demo ? {query:{demo:'1',studio:process.env.POWERBRIX_STUDIO_PREVIEW==='1'?'1':'0'}} : undefined);
   if(app.isPackaged && !process.windowsStore) {
     startUpdatePolling(app.getVersion(),update=>{

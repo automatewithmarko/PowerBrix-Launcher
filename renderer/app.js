@@ -271,7 +271,7 @@ function updateEngineStatus(status) {
 function sidebar() {
   const statusLabel = engineLabels[state.engineStatus];
   const rows = navItems().map(([key, label]) => button(
-    key, icons[key] + '<span>' + label + '</span>', 'navbtn' + (page === key ? ' active' : ''),
+    key, icons[key] + '<span>' + label + '</span>', 'navbtn' + (page === key || page==='hermes'&&key==='plugins' ? ' active' : ''),
     'aria-label="' + label + '" title="' + label + '"' + (page === key ? ' aria-current="page"' : ''),
   )).join('');
   return '<aside class="sidebar" aria-label="Launcher sidebar"><div class="brand">' + svgBrand + '</div>'
@@ -565,13 +565,16 @@ async function handleProjectAction(action,value,el){
 function pluginsPage() {
   const cards = plugins.map(plugin => `
     <article class="plugin-card" data-plugin="${esc(plugin.name + ' ' + plugin.description)}">
-      <div class="plugin-icon">${icons[plugin.icon]}</div>
+      <div class="plugin-icon">${plugin.logo?'<img src="model-logos/'+esc(plugin.logo)+'" alt="" width="29" height="29">':icons[plugin.icon]}</div>
       <div class="plugin-copy">
         <h2>${esc(plugin.name)}</h2>
         <p>${esc(plugin.description)}</p>
       </div>
+      <div class="plugin-actions ${plugin.configurable&&hasPlugin(plugin.id)?'is-configurable':''}">
+      ${plugin.configurable&&hasPlugin(plugin.id)?button('configure-plugin:'+plugin.id,'Configure','btn primary compact'):''}
       ${button('install-plugin:'+(plugin.id||''),plugin.id&&hasPlugin(plugin.id)?'Installed':'Install','btn secondary compact',
         !plugin.id?'disabled title="Installation is unavailable in this preview"':hasPlugin(plugin.id)?'disabled':'')}
+      </div>
     </article>`).join('');
 
   return `
@@ -595,9 +598,9 @@ function pluginsPage() {
 }
 
 async function loadApiConfiguration(){
-  if(apiLoading)return;apiLoading=true;if(page==='api')render();
-  try{apiInfo=await api.apiConfiguration();if(apiInfo.running){try{hermesInfo=await api.hermesConnection();}catch(error){hermesInfo={error:error.message};}}}catch(error){apiInfo={running:false,error:error.message};}
-  finally{apiLoading=false;if(page==='api')render();}
+  if(apiLoading)return;apiLoading=true;if(page==='api'||page==='hermes')render();
+  try{apiInfo=await api.apiConfiguration();if(apiInfo.running&&page==='hermes'){try{hermesInfo=await api.hermesConnection();}catch(error){hermesInfo={error:error.message};}}}catch(error){apiInfo={running:false,error:error.message};}
+  finally{apiLoading=false;if(page==='api'||page==='hermes')render();}
 }
 function maskedApiKey(){return 'PBX_'+ '*'.repeat(24);}
 function installedApiModels(){return [...state.models.filter(m=>m.local&&m.runtime!=='fixture').map(m=>({...m,kind:'text'})),...(state.creative?.models||[]).filter(m=>m.local)];}
@@ -675,6 +678,11 @@ function hermesCard(){
 }
 function refreshHermesCard(){const card=root.querySelector('#hermes-connection');if(card){const manual=card.querySelector('.hermes-manual')?.open;card.outerHTML=hermesCard();const next=root.querySelector('.hermes-manual');if(next)next.open=Boolean(manual);}}
 
+function hermesPage(){
+ return '<main class="workspace api-workspace hermes-workspace"><div class="api-content">'+button('hermes-back',icons.chevron+' Plugins','textbtn hermes-back')+'<header class="api-heading"><h1>Hermes Configuration</h1></header>'
+ +(!apiInfo?.running?'<div class="api-service-note" role="status">'+esc(apiInfo?.error||(apiLoading?'Preparing your local connection…':'Your local connection is not running.'))+button('retry-api','Retry','textbtn',apiLoading?'disabled':'')+'</div>':'')+hermesCard()+'</div></main>';
+}
+
 function apiPage(){
   const {model,models,curl,http}=apiExamples(apiCodeRevealed);
   const code=()=>'<section class="api-code"><header><div class="api-request-tabs" data-format="'+apiRequestFormat+'" role="tablist" aria-label="Request format">'
@@ -689,7 +697,7 @@ function apiPage(){
     +button('regenerate-api-key',icons.restart,'message-action','aria-label="Regenerate API key" title="Regenerate API key" '+(!apiInfo?.running||apiLoading?'disabled':''))+'</div></div><p>Keep your key private. Regenerating it replaces the key used by your integrations.</p></section>'
     +'<section class="api-availability" aria-label="API availability"><div><span class="api-availability-label"><i></i> Available while you are</span><h2>Keep Launcher open.<br>Let your models do the rest.</h2></div><div class="api-availability-details"><p><strong>Computer awake. Launcher running.</strong>Your computer powers every API response. The API is available while both are on.</p><p><strong>No manual model switching.</strong>Requests automatically load stopped models before generating a response.</p></div></section>'
     +(!apiInfo?.running?'<div class="api-service-note" role="status">'+esc(apiInfo?.error||(apiLoading?'Starting your local API…':'Your local API is not running.'))+button('retry-api','Retry','textbtn',apiLoading?'disabled':'')+'</div>':'<p class="api-status"><i></i> API running <code>'+esc(apiInfo.baseUrl)+'</code></p>')
-    +hermesCard()+'<section class="api-documentation"><h2>Make your first request</h2><p>Choose a downloaded model. Your request updates with its ID and your API key.</p><div class="api-model-picker"><label>Model</label>'+button('toggle-api-model',(model?apiModelLogo(model)+'<span>'+esc(model.name)+'</span>':'<span>No models downloaded</span>')+icons.chevron,'api-model-toggle','aria-haspopup="listbox" aria-expanded="'+apiModelOpen+'" '+(!models.length?'disabled':''))
+    +'<section class="api-documentation"><h2>Make your first request</h2><p>Choose a downloaded model. Your request updates with its ID and your API key.</p><div class="api-model-picker"><label>Model</label>'+button('toggle-api-model',(model?apiModelLogo(model)+'<span>'+esc(model.name)+'</span>':'<span>No models downloaded</span>')+icons.chevron,'api-model-toggle','aria-haspopup="listbox" aria-expanded="'+apiModelOpen+'" '+(!models.length?'disabled':''))
     +'<div class="api-model-options" data-open="'+apiModelOpen+'" aria-hidden="'+!apiModelOpen+'" '+(apiModelOpen?'':'inert')+' role="listbox" aria-label="Installed models">'+models.map(item=>button('api-model:'+item.id,apiModelLogo(item)+'<span>'+esc(item.name)+'</span><small class="api-model-kind">'+(item.kind==='image'?'Image':item.kind==='video'?'Video':'Text')+'</small>','', 'role="option" aria-selected="'+(item.id===model?.id)+'"')).join('')+'</div></div>'
     +(models.length?code():'<div class="api-empty"><p>Download a model to create your first request.</p>'+button('discover','Discover Models','btn secondary compact')+'</div>')
     +'<div class="api-guide"><div id="api-kind-guide">'+apiKindGuide(model)+'</div><h3>List your models</h3><p>Use <code>GET '+esc(apiInfo?.baseUrl||'http://127.0.0.1:38473/v1')+'/models</code> with the same authorization header. Each installed model includes its <code>type</code>: text, image or video.</p><h3>Running locally</h3><p>This address works on this computer only. Keep your computer awake and Launcher open. Requests load the selected model automatically, and media files remain on your computer. If another reply or system task is active, the API returns <code>409</code>; retry when it finishes. Media requests are cancelled if the client disconnects. A regenerated key invalidates the old key.</p></div></section></div></main>';
@@ -710,6 +718,7 @@ function workspace(){
   if(page==='chat')return sidebar()+chatArea();
   if(page==='plugins')return sidebar()+pluginsPage();
   if(page==='api')return sidebar()+apiPage();
+  if(page==='hermes')return sidebar()+hermesPage();
   let local=page==='models';
   return sidebar()+'<main class="workspace listing"><header class="workspace-header"><div><h2>'+ (local?'My Models':'Discover Models')+'</h2></div><div class="listing-tools">'+(demo?button('preview-wait','Preview Tetris','btn secondary compact'):'')+button('scan',state.scan?'Analyzing…':'Analyze System','btn secondary compact',state.scan||busy||state.pull||!state.platformSupported||state.platform!==state.actual?'disabled':'')+'</div></header><div class="listing-content"><div class="library-intro"><span class="library-eyebrow">'+(local?'YOUR LOCAL LIBRARY':'EXPLORE LOCAL INTELLIGENCE')+'</span><h1>'+(local?'Your <em>Local Models.</em>':'Find Your <em>Next Model.</em>')+'</h1><p>'+(local?'Models you have downloaded on the selected drive.':'Find the right intelligence for your computer. Compare models, download your favorites, and make them yours.')+'</p></div>'+(state.scan?'<p class="scan-note" role="status"><i class="spinner"></i><span id="scan-status">'+esc(state.scan)+'</span></p>':'')+(local?'':libraryMachine()+analysisNotice())+catalogPanel(state.models.filter(model=>local?model.local:model.runtime!=='fixture'))+'</div></main>';
 }
@@ -1010,6 +1019,10 @@ root.addEventListener('click',async event=>{
   if (action === 'command-clear') {clearCurrentChat();return;}
   if (action === 'command-web') {applyCommand(true);return;}
   if (action === 'command-upload') {applyCommand(false);action='attach';}
+  if(action==='configure-plugin'&&value==='hermes'){
+    if(!hasPlugin('hermes'))return;page='hermes';hermesReveal=false;hermesFeedback='';render();await loadApiConfiguration();return;
+  }
+  if(action==='hermes-back'){page='plugins';hermesReveal=false;render();filterPlugins();return;}
   if (action === 'install-plugin') {
     el.disabled = true;
     try {
@@ -1085,7 +1098,7 @@ root.addEventListener('click',async event=>{
   if(action==='api-model'){apiModelId=value;setApiModelMenu(false,true);updateApiModel();void updateApiRequestContent();return;}
   if(action==='retry-api'){await loadApiConfiguration();return;}
   if(action==='regenerate-api-key'){
-    apiKeyRevealed=false;apiCodeRevealed=false;el.disabled=true;const oldKey=apiInfo?.key;try{apiInfo=await api.regenerateApiKey();hermesReveal=false;hermesInfo=await api.hermesConnection();if(apiInfo.key!==oldKey)hermesFeedback="API key changed. Reconnect Hermes to update its saved key.";}catch(error){tell(error);}finally{render();}return;
+    apiKeyRevealed=false;apiCodeRevealed=false;el.disabled=true;const oldKey=apiInfo?.key;try{apiInfo=await api.regenerateApiKey();hermesReveal=false;if(hasPlugin('hermes'))hermesInfo=await api.hermesConnection();if(apiInfo.key!==oldKey)hermesFeedback="API key changed. Reconnect Hermes to update its saved key.";}catch(error){tell(error);}finally{render();}return;
   }
   if(action==='copy-api'){
     const examples=apiExamples();const valueToCopy=value==='key'?apiInfo?.key:value==='curl'?examples.curl:examples.http;

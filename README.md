@@ -95,7 +95,7 @@ Starting with v0.1.16, Mac installers are signed with a Developer ID Application
 
 ## Hermes Agent integration
 
-Install the API plugin and open **API Configuration → Hermes Agent**. Choose a downloaded language model and select **Connect Hermes**. Launcher saves a profile-scoped provider, backs up the prior configuration, and automatically attempts a verified restart of a supported running Hermes gateway. Busy gateways and standalone terminal sessions receive a manual-restart message. Tool-capable models can return function calls for Hermes to execute. See [setup and compatibility details](docs/hermes-agent.md).
+In **Plugins**, install **Hermes**, then select **Configure** on its card. Hermes has its own configuration page and does not require installing the API plugin. Choose a downloaded language model and select **Connect Hermes**. Launcher saves a profile-scoped provider, backs up the prior configuration, and automatically attempts a verified restart of a supported running Hermes gateway. Busy gateways and standalone terminal sessions receive a manual-restart message. Tool-capable models can return function calls for Hermes to execute. See [setup and compatibility details](docs/hermes-agent.md).
 
 ## Creative Studio and media API
 
