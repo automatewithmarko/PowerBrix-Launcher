@@ -1,5 +1,7 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs/promises');const path=require('node:path');const os=require('node:os');const cp=require('node:child_process');const {EventEmitter}=require('node:events');const {PassThrough}=require('node:stream');
 test('all model paths launch on CPU/SSD and mapped paths allow GPU offloading with a CPU fallback',async t=>{
+ // This is a mocked desktop-engine test; cross-build hosts simulate the shipped Apple Silicon target.
+ if(process.platform==='darwin'&&process.arch==='x64'){const original=Object.getOwnPropertyDescriptor(process,'arch');Object.defineProperty(process,'arch',{value:'arm64',configurable:true});t.after(()=>Object.defineProperty(process,'arch',original));}
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'pbx-execution-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
  const directory=path.join(root,'engine','local-b12810-'+process.platform+'-'+process.arch);await fs.mkdir(directory,{recursive:true});await fs.writeFile(path.join(directory,process.platform==='win32'?'llama-server.exe':'llama-server'),'');
  let lastArgs,failGpu=false;
